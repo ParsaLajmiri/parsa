@@ -1,0 +1,19 @@
+{
+  "name": "ai-product-price-search",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "web",
+    "scraper"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev --workspace web\" \"npm run dev --workspace scraper\"",
+    "dev:web": "npm run dev --workspace web",
+    "dev:scraper": "npm run dev --workspace scraper",
+    "build": "npm run build --workspace web && npm run build --workspace scraper",
+    "start": "concurrently \"npm run start --workspace web\" \"npm run start --workspace scraper\""
+  },
+  "devDependencies": {
+    "concurrently": "8.2.2"
+  }
+}
