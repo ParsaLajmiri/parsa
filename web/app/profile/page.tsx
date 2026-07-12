@@ -1290,35 +1290,35 @@ export default function ProfilePage() {
 
             {activeSection === "about" ? (
               <div className="mt-6 grid gap-5">
-                <section className="rounded-[28px] border border-cyan-300/20 bg-slate-950/70 p-6 shadow-[0_18px_50px_rgba(8,47,73,0.18)]">
-                  <p className="text-sm font-black text-cyan-200">Findora</p>
-                  <h3 className="mt-3 text-3xl font-black text-white">{pText.about}</h3>
-                  <p className="mt-4 text-sm leading-8 text-slate-300">{profileDetails.aboutBodyA}</p>
-                  <p className="mt-3 text-sm leading-8 text-slate-300">{profileDetails.aboutBodyB}</p>
+                <section className="profile-about-card rounded-[28px] border border-cyan-300/20 p-6 shadow-[0_18px_50px_rgba(8,47,73,0.18)]">
+                  <p className="profile-about-kicker text-sm font-black">Findora</p>
+                  <h3 className="profile-about-title mt-3 text-3xl font-black">{pText.about}</h3>
+                  <p className="profile-about-body mt-4 text-sm leading-8">{profileDetails.aboutBodyA}</p>
+                  <p className="profile-about-body mt-3 text-sm leading-8">{profileDetails.aboutBodyB}</p>
                 </section>
 
                 <div className="grid gap-4 md:grid-cols-3">
                   {profileDetails.aboutCards.map(([title, body]) => (
-                    <article className="rounded-[24px] border border-cyan-300/15 bg-cyan-300/5 p-5" key={title}>
-                      <h4 className="text-base font-black text-white">{title}</h4>
-                      <p className="mt-3 text-sm leading-7 text-slate-400">{body}</p>
+                    <article className="profile-about-mini rounded-[24px] border border-cyan-300/15 p-5" key={title}>
+                      <h4 className="profile-about-title text-base font-black">{title}</h4>
+                      <p className="profile-about-body mt-3 text-sm leading-7">{body}</p>
                     </article>
                   ))}
                 </div>
 
-                <section className="rounded-[28px] border border-emerald-300/20 bg-emerald-300/10 p-6">
-                  <h4 className="text-lg font-black text-white">{profileDetails.contact}</h4>
+                <section className="profile-about-mini rounded-[28px] border border-emerald-300/20 p-6">
+                  <h4 className="profile-about-title text-lg font-black">{profileDetails.contact}</h4>
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    <div className="rounded-2xl border border-cyan-300/15 bg-slate-950/50 p-4">
-                      <p className="text-xs font-bold text-slate-400">{profileDetails.phone}</p>
-                      <a className="mt-2 block text-xl font-black text-cyan-100" href="tel:+982100000000">
+                    <div className="profile-contact-card rounded-2xl border border-cyan-300/15 p-4">
+                      <p className="profile-about-body text-xs font-bold">{profileDetails.phone}</p>
+                      <a className="profile-about-title mt-2 block text-xl font-black" href="tel:+982100000000">
                         021-00000000
                       </a>
                     </div>
-                    <div className="rounded-2xl border border-cyan-300/15 bg-slate-950/50 p-4">
-                      <p className="text-xs font-bold text-slate-400">{profileDetails.support}</p>
+                    <div className="profile-contact-card rounded-2xl border border-cyan-300/15 p-4">
+                      <p className="profile-about-body text-xs font-bold">{profileDetails.support}</p>
                       <button
-                        className="mt-2 text-start text-xl font-black text-cyan-100"
+                        className="profile-about-title mt-2 text-start text-xl font-black"
                         onClick={() => setActiveSection("support")}
                         type="button"
                       >

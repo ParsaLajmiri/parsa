@@ -465,6 +465,29 @@ html[data-theme="light"] .profile-neon [class*="shadow-"] {
   color: #ffffff !important;
 }
 
+.profile-neon .profile-about-card {
+  background:
+    linear-gradient(135deg, rgba(8, 13, 30, 0.88), rgba(15, 23, 42, 0.78)),
+    radial-gradient(circle at 12% 8%, rgba(34, 211, 238, 0.16), transparent 36%);
+}
+
+.profile-neon .profile-about-mini,
+.profile-neon .profile-contact-card {
+  background: rgba(8, 13, 30, 0.56);
+}
+
+.profile-neon .profile-about-kicker {
+  color: #67e8f9;
+}
+
+.profile-neon .profile-about-title {
+  color: #f8fafc;
+}
+
+.profile-neon .profile-about-body {
+  color: #cbd5e1;
+}
+
 html[data-theme="light"] .profile-neon .text-emerald-700,
 html[data-theme="light"] .profile-neon .text-emerald-600,
 html[data-theme="light"] .profile-neon .text-cyan-700 {
@@ -483,4 +506,27 @@ html[data-theme="light"] .profile-neon .profile-nav-item:hover {
 html[data-theme="light"] .profile-neon .profile-nav-item-active {
   background: rgba(16, 185, 129, 0.12) !important;
   color: #047857 !important;
+}
+
+html[data-theme="light"] .profile-neon .profile-about-card {
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(236, 254, 255, 0.9)),
+    radial-gradient(circle at 12% 8%, rgba(34, 211, 238, 0.18), transparent 38%);
+}
+
+html[data-theme="light"] .profile-neon .profile-about-mini,
+html[data-theme="light"] .profile-neon .profile-contact-card {
+  background: rgba(255, 255, 255, 0.72);
+}
+
+html[data-theme="light"] .profile-neon .profile-about-kicker {
+  color: #0891b2;
+}
+
+html[data-theme="light"] .profile-neon .profile-about-title {
+  color: #0f172a;
+}
+
+html[data-theme="light"] .profile-neon .profile-about-body {
+  color: #475569;
 }
