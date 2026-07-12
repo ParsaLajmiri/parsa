@@ -12,7 +12,16 @@ export type ProductSearchResponse = {
   results: ProductSearchResult[];
 };
 
+type SearchOptions = {
+  enabledSources?: string[];
+};
+
 type JsonRecord = Record<string, unknown>;
+
+type Provider = {
+  key: string;
+  search: (query: string) => Promise<ProductSearchResult[]>;
+};
 
 const requestHeaders = {
   accept: "application/json, text/plain, */*",
@@ -55,16 +64,17 @@ function searchUrl(baseUrl: string, query: string) {
   return `${baseUrl}${encodeURIComponent(query)}`;
 }
 
-function absoluteTorobUrl(url: string, query: string) {
+function absoluteUrl(baseUrl: string, url: string, fallbackQuery: string) {
   if (!url) {
-    return searchUrl("https://torob.com/search/?query=", query);
+    return searchUrl(baseUrl, fallbackQuery);
   }
 
   if (url.startsWith("http")) {
     return url;
   }
 
-  return `https://torob.com${url.startsWith("/") ? url : `/${url}`}`;
+  const origin = new URL(baseUrl).origin;
+  return `${origin}${url.startsWith("/") ? url : `/${url}`}`;
 }
 
 function fallbackImage(query: string) {
@@ -84,43 +94,37 @@ function normalizeSearchText(value: string) {
 function queryAliases(query: string) {
   const normalizedQuery = normalizeSearchText(query);
 
-  if (
-    /\bps\s*5\b/.test(normalizedQuery) ||
-    normalizedQuery.includes("playstation") ||
-    normalizedQuery.includes("پلی استیشن")
-  ) {
-    return ["ps5", "ps 5", "playstation 5", "play station 5", "پلی استیشن 5", "پلی استیشن۵"];
+  if (/\bps\s*5\b/.test(normalizedQuery) || normalizedQuery.includes("playstation") || normalizedQuery.includes("پلی استیشن")) {
+    return [["ps5", "ps 5", "playstation 5", "play station 5", "پلی استیشن 5", "پلی استیشن۵"]];
   }
 
-  if (normalizedQuery.includes("iphone") || normalizedQuery.includes("ایفون") || normalizedQuery.includes("ایفون")) {
-    return ["iphone", "ایفون", "اپل"];
+  if (normalizedQuery.includes("iphone") || normalizedQuery.includes("ایفون") || normalizedQuery.includes("آیفون")) {
+    return [["iphone", "ایفون", "آیفون"]];
   }
 
   if (normalizedQuery.includes("samsung") || normalizedQuery.includes("سامسونگ")) {
-    return ["samsung", "سامسونگ"];
+    return [["samsung", "سامسونگ"]];
   }
 
   if (normalizedQuery.includes("macbook") || normalizedQuery.includes("مک بوک") || normalizedQuery.includes("مکبوک")) {
-    return ["macbook", "مک بوک", "مکبوک"];
+    return [["macbook", "مک بوک", "مکبوک"]];
   }
 
-  if (normalizedQuery.includes("phone") || normalizedQuery.includes("گوشی") || normalizedQuery.includes("موبایل")) {
-    return ["phone", "گوشی", "موبایل"];
-  }
-
-  const tokens = normalizedQuery.split(" ").filter((token) => token.length > 1);
-  return tokens.length > 0 ? tokens : [normalizedQuery];
+  return normalizedQuery
+    .split(" ")
+    .filter((token) => token.length > 1)
+    .map((token) => [token]);
 }
 
 function isRelevantProduct(query: string, title: string) {
   const normalizedTitle = normalizeSearchText(title);
-  const aliases = queryAliases(query).map(normalizeSearchText);
+  const aliasGroups = queryAliases(query);
 
-  if (aliases.length === 0) {
+  if (aliasGroups.length === 0) {
     return true;
   }
 
-  return aliases.some((alias) => normalizedTitle.includes(alias));
+  return aliasGroups.every((aliases) => aliases.some((alias) => normalizedTitle.includes(normalizeSearchText(alias))));
 }
 
 async function fetchJson(url: string) {
@@ -134,6 +138,19 @@ async function fetchJson(url: string) {
   }
 
   return response.json() as Promise<unknown>;
+}
+
+async function fetchText(url: string) {
+  const response = await fetch(url, {
+    headers: requestHeaders,
+    signal: AbortSignal.timeout(8000)
+  });
+
+  if (!response.ok) {
+    throw new Error(`Request failed: ${response.status}`);
+  }
+
+  return response.text();
 }
 
 function readDigikalaImage(product: JsonRecord) {
@@ -154,7 +171,7 @@ async function searchDigikala(query: string): Promise<ProductSearchResult[]> {
   const products = asArray(asRecord(data?.data)?.products);
 
   return products
-    .slice(0, 6)
+    .slice(0, 12)
     .map((item) => {
       const product = asRecord(item);
 
@@ -167,7 +184,7 @@ async function searchDigikala(query: string): Promise<ProductSearchResult[]> {
       const urlData = asRecord(product.url);
       const url = asString(urlData?.uri);
 
-      if (!title || !price) {
+      if (!title || !price || !isRelevantProduct(query, title)) {
         return null;
       }
 
@@ -180,8 +197,7 @@ async function searchDigikala(query: string): Promise<ProductSearchResult[]> {
         imageUrl: readDigikalaImage(product) || fallbackImage(title)
       };
     })
-    .filter((item): item is ProductSearchResult => Boolean(item))
-    .filter((item) => isRelevantProduct(query, item.title));
+    .filter((item): item is ProductSearchResult => Boolean(item));
 }
 
 function readTorobResults(data: JsonRecord | null) {
@@ -195,7 +211,7 @@ async function searchTorob(query: string): Promise<ProductSearchResult[]> {
   const products = readTorobResults(data);
 
   return products
-    .slice(0, 6)
+    .slice(0, 12)
     .map((item) => {
       const product = asRecord(item);
 
@@ -208,7 +224,7 @@ async function searchTorob(query: string): Promise<ProductSearchResult[]> {
       const url = asString(product.web_client_absolute_url) || asString(product.url);
       const imageUrl = asString(product.image_url) || asString(product.picture_url);
 
-      if (!title || !price) {
+      if (!title || !price || !isRelevantProduct(query, title)) {
         return null;
       }
 
@@ -217,17 +233,119 @@ async function searchTorob(query: string): Promise<ProductSearchResult[]> {
         price: normalizeToman(price),
         currency: "تومان",
         source: "Torob",
-        url: absoluteTorobUrl(url, query),
+        url: absoluteUrl("https://torob.com/search/?query=", url, query),
         imageUrl: imageUrl || fallbackImage(title)
       };
     })
-    .filter((item): item is ProductSearchResult => Boolean(item))
-    .filter((item) => isRelevantProduct(query, item.title));
+    .filter((item): item is ProductSearchResult => Boolean(item));
+}
+
+function extractNextData(html: string) {
+  const match = html.match(/<script[^>]+id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i);
+
+  if (!match?.[1]) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(match[1]) as unknown;
+  } catch {
+    return null;
+  }
+}
+
+function collectProductLikeObjects(value: unknown, output: JsonRecord[], seen = new Set<unknown>()) {
+  if (!value || typeof value !== "object" || seen.has(value)) {
+    return;
+  }
+
+  seen.add(value);
+
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      collectProductLikeObjects(item, output, seen);
+    }
+    return;
+  }
+
+  const record = value as JsonRecord;
+  const title = asString(record.title) || asString(record.name) || asString(record.fa_name) || asString(record.title_fa);
+  const price =
+    asNumber(record.price) ??
+    asNumber(record.final_price) ??
+    asNumber(record.sale_price) ??
+    asNumber(record.selling_price) ??
+    asNumber(asRecord(record.default_variant)?.price);
+
+  if (title && price) {
+    output.push(record);
+  }
+
+  for (const child of Object.values(record)) {
+    collectProductLikeObjects(child, output, seen);
+  }
+}
+
+function readNestedString(record: JsonRecord, keys: string[]) {
+  for (const key of keys) {
+    const value = record[key];
+    if (typeof value === "string" && value) {
+      return value;
+    }
+    if (Array.isArray(value) && typeof value[0] === "string") {
+      return value[0];
+    }
+  }
+
+  return "";
+}
+
+async function searchTechnolife(query: string): Promise<ProductSearchResult[]> {
+  const searchBaseUrl = "https://www.technolife.ir/search/?keyword=";
+  const html = await fetchText(searchUrl(searchBaseUrl, query));
+  const data = extractNextData(html);
+
+  if (!data) {
+    return [technolifeSearchFallback(query)];
+  }
+
+  const productObjects: JsonRecord[] = [];
+  collectProductLikeObjects(data, productObjects);
+
+  const results = productObjects
+    .slice(0, 24)
+    .map((product) => {
+      const title = asString(product.title) || asString(product.name) || asString(product.fa_name) || asString(product.title_fa);
+      const price =
+        asNumber(product.price) ??
+        asNumber(product.final_price) ??
+        asNumber(product.sale_price) ??
+        asNumber(product.selling_price) ??
+        asNumber(asRecord(product.default_variant)?.price);
+      const url = readNestedString(product, ["url", "link", "path", "slug"]);
+      const imageUrl = readNestedString(product, ["image", "image_url", "picture", "thumbnail", "cover"]);
+
+      if (!title || !price || !isRelevantProduct(query, title)) {
+        return null;
+      }
+
+      return {
+        title,
+        price: normalizeToman(price),
+        currency: "تومان",
+        source: "Technolife",
+        url: absoluteUrl(searchBaseUrl, url, query),
+        imageUrl: imageUrl || fallbackImage(title)
+      };
+    })
+    .filter((item): item is ProductSearchResult => Boolean(item));
+
+  return results.length ? results : [technolifeSearchFallback(query)];
 }
 
 function technolifeSearchFallback(query: string): ProductSearchResult {
   return {
-    title: `Search "${query}" on Technolife`,
+    title: `مشاهده نتیجه‌های "${query}" در تکنولایف`,
     price: 0,
     currency: "تومان",
     source: "Technolife",
@@ -236,12 +354,18 @@ function technolifeSearchFallback(query: string): ProductSearchResult {
   };
 }
 
-export async function searchProducts(query: string): Promise<ProductSearchResponse> {
-  const providers = [searchDigikala(query), searchTorob(query)];
-  const settledResults = await Promise.allSettled(providers);
-  const realResults = settledResults.flatMap((result) => (result.status === "fulfilled" ? result.value : []));
-  const results = [...realResults, technolifeSearchFallback(query)]
-    .filter((item) => item.price > 0 || item.source === "Technolife")
+const providers: Provider[] = [
+  { key: "digikala", search: searchDigikala },
+  { key: "torob", search: searchTorob },
+  { key: "technolife", search: searchTechnolife }
+];
+
+export async function searchProducts(query: string, options: SearchOptions = {}): Promise<ProductSearchResponse> {
+  const enabledSources = new Set(options.enabledSources ?? providers.map((provider) => provider.key));
+  const activeProviders = providers.filter((provider) => enabledSources.has(provider.key));
+  const settledResults = await Promise.allSettled(activeProviders.map((provider) => provider.search(query)));
+  const results = settledResults
+    .flatMap((result) => (result.status === "fulfilled" ? result.value : []))
     .sort((first, second) => {
       if (first.price === 0) {
         return 1;

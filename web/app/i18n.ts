@@ -1,6 +1,7 @@
 export type Language = "en" | "fa" | "ar";
 
 export const languageStorageKey = "ai-price-finder-language";
+const languageDefaultMigrationKey = "ai-price-finder-language-default-fa-v1";
 export const userStorageKey = "ai-price-finder-user";
 export const cartStorageKey = "ai-price-finder-cart";
 
@@ -16,11 +17,17 @@ export function isRtl(language: Language) {
 
 export function getStoredLanguage(): Language {
   if (typeof window === "undefined") {
-    return "en";
+    return "fa";
+  }
+
+  if (window.localStorage.getItem(languageDefaultMigrationKey) !== "done") {
+    window.localStorage.setItem(languageStorageKey, "fa");
+    window.localStorage.setItem(languageDefaultMigrationKey, "done");
+    return "fa";
   }
 
   const storedLanguage = window.localStorage.getItem(languageStorageKey);
-  return storedLanguage === "fa" || storedLanguage === "ar" ? storedLanguage : "en";
+  return storedLanguage === "en" || storedLanguage === "fa" || storedLanguage === "ar" ? storedLanguage : "fa";
 }
 
 export function applyDocumentLanguage(language: Language) {
@@ -96,10 +103,10 @@ export const copy = {
     profileTitle: "پروفایل",
     profileBody: "داشبورد شخصی کاربر.",
     readyTitle: "آماده",
-    readyBody: "مسیر backend با Node.js.",
+    readyBody: "مسیر بک‌اند با Node.js.",
     welcome: "خوش برگشتی",
     signIn: "ورود",
-    demoLogin: "این ورود فقط برای دموی محلی است. احراز هویت واقعی بعداً اضافه می‌شود.",
+    demoLogin: "این ورود فقط برای دموی محلی است. احراز هویت واقعی بعدا اضافه می‌شود.",
     name: "نام",
     email: "ایمیل",
     namePlaceholder: "پارسا امیری",
@@ -110,8 +117,7 @@ export const copy = {
     searchWorkspace: "محیط جستجو",
     productSearch: "جستجوی محصول",
     compareTitle: "قیمت‌ها را سریع‌تر مقایسه کن.",
-    dashboardDescription:
-      "محصول را اینجا جستجو کن. پروفایل کاربر جداست و از دایره بالا سمت چپ باز می‌شود.",
+    dashboardDescription: "محصول را اینجا جستجو کن. پروفایل کاربر جداست و از دایره بالای صفحه باز می‌شود.",
     productName: "نام محصول",
     productPlaceholder: "مثال: iPhone 15",
     search: "جستجو",
@@ -140,20 +146,19 @@ export const copy = {
     session: "نشست",
     localBrowser: "مرورگر محلی",
     profileDetails: "جزئیات پروفایل",
-    profileDescription:
-      "این صفحه از محیط جستجوی محصول جداست و فقط اطلاعات کاربر و وضعیت حساب را نشان می‌دهد."
+    profileDescription: "این صفحه از محیط جستجوی محصول جداست و فقط اطلاعات کاربر و وضعیت حساب را نشان می‌دهد."
   },
   ar: {
     loginBadge: "بحث أسعار المنتجات بالذكاء الاصطناعي",
     loginTitle: "واجهة نيون لمقارنة الأسعار بسرعة.",
     loginSubtitle:
-      "سجّل الدخول لفتح ملفك الشخصي، والبحث عن المنتجات، ومراجعة أفضل الأسعار التجريبية من خدمة Node.js.",
+      "سجّل الدخول لفتح ملفك الشخصي والبحث عن المنتجات ومراجعة أفضل الأسعار التجريبية من خدمة Node.js.",
     fastTitle: "سريع",
     fastBody: "تجربة تبدأ من البحث.",
     profileTitle: "الملف الشخصي",
     profileBody: "لوحة شخصية للمستخدم.",
     readyTitle: "جاهز",
-    readyBody: "مسار backend باستخدام Node.js.",
+    readyBody: "مسار بك‌اند باستخدام Node.js.",
     welcome: "مرحباً بعودتك",
     signIn: "تسجيل الدخول",
     demoLogin: "هذا تسجيل دخول تجريبي محلي. يمكن إضافة المصادقة الحقيقية لاحقاً.",
@@ -167,15 +172,14 @@ export const copy = {
     searchWorkspace: "مساحة البحث",
     productSearch: "بحث المنتج",
     compareTitle: "قارن الأسعار بسرعة أكبر.",
-    dashboardDescription:
-      "ابحث عن المنتجات هنا. الملف الشخصي منفصل ويمكن فتحه من الدائرة أعلى اليسار.",
+    dashboardDescription: "ابحث عن المنتجات هنا. الملف الشخصي منفصل ويمكن فتحه من الدائرة أعلى الصفحة.",
     productName: "اسم المنتج",
     productPlaceholder: "مثال: iPhone 15",
     search: "بحث",
-    searching: "جارٍ البحث...",
+    searching: "جار البحث...",
     initialMessage: "ابحث عن منتج لمقارنة الأسعار التجريبية.",
     emptyQuery: "أدخل اسم المنتج أولاً.",
-    loadingPrices: "جارٍ البحث عن الأسعار...",
+    loadingPrices: "جار البحث عن الأسعار...",
     resultsFound: (count: number, query: string) => `تم عرض ${count} نتائج تجريبية لـ "${query}".`,
     connectionError: "تعذر الاتصال بخدمة البحث. تأكد أن scraper يعمل على المنفذ 8000.",
     bestPrice: "أفضل سعر",
@@ -190,14 +194,13 @@ export const copy = {
     signOut: "تسجيل الخروج",
     userProfile: "ملف المستخدم",
     backToSearch: "العودة إلى البحث",
-    loadingProfile: "جارٍ تحميل الملف الشخصي...",
+    loadingProfile: "جار تحميل الملف الشخصي...",
     signedInAs: "تم تسجيل الدخول باسم",
     accountType: "نوع الحساب",
     demoUser: "مستخدم تجريبي",
     session: "الجلسة",
     localBrowser: "متصفح محلي",
     profileDetails: "تفاصيل الملف الشخصي",
-    profileDescription:
-      "هذه الصفحة منفصلة عن مساحة بحث المنتجات وتعرض فقط معلومات المستخدم وحالة الحساب."
+    profileDescription: "هذه الصفحة منفصلة عن مساحة بحث المنتجات وتعرض فقط معلومات المستخدم وحالة الحساب."
   }
 };

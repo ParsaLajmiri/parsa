@@ -9,7 +9,6 @@ import {
   copy,
   getStoredLanguage,
   languageStorageKey,
-  languages,
   type Language,
   userStorageKey
 } from "../i18n";
@@ -34,6 +33,7 @@ type UserProfile = {
   email: string;
   phone?: string;
   role?: "admin" | "user";
+  token?: string;
 };
 
 type CartItem = ProductSearchResult & {
@@ -56,8 +56,44 @@ type ChatMessage = {
   tips?: string[];
 };
 
+function HeaderIcon({ name }: { name: "moon" | "translate" }) {
+  const paths = {
+    moon: (
+      <>
+        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+      </>
+    ),
+    translate: (
+      <>
+        <path d="m5 8 6 6" />
+        <path d="m4 14 6-6 2-3" />
+        <path d="M2 5h12" />
+        <path d="M7 2h1" />
+        <path d="m22 22-5-10-5 10" />
+        <path d="M14 18h6" />
+      </>
+    )
+  };
+
+  return (
+    <svg
+      aria-hidden="true"
+      className="h-5 w-5"
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="2"
+      viewBox="0 0 24 24"
+    >
+      {paths[name]}
+    </svg>
+  );
+}
+
 const themeStorageKey = "findora-theme";
 const wishlistStorageKey = "findora-wishlist";
+const wishlistItemsStorageKey = "findora-wishlist-items";
 
 function getStoredTheme(): ThemeMode {
   if (typeof window === "undefined") {
@@ -76,6 +112,7 @@ export default function DashboardPage() {
   const [results, setResults] = useState<ProductSearchResult[]>([]);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [wishlistUrls, setWishlistUrls] = useState<string[]>([]);
+  const [wishlistItems, setWishlistItems] = useState<ProductSearchResult[]>([]);
   const [cartLoaded, setCartLoaded] = useState(false);
   const [wishlistLoaded, setWishlistLoaded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -245,30 +282,30 @@ export default function DashboardPage() {
       sendCode: "Send code"
     },
     fa: {
-      autoHint: "Ú©Ø¯ Ø±Ø§ Ú©Ø§Ù…Ù„ ÙˆØ§Ø±Ø¯ Ú©Ù†Ø› Ø§Ú¯Ø± Ø¯Ø±Ø³Øª Ø¨Ø§Ø´Ø¯ Ø®ÙˆØ¯Ú©Ø§Ø± ÙˆØ§Ø±Ø¯ Ù…ÛŒâ€ŒØ´ÙˆÛŒ.",
-      changePhone: "ØªØºÛŒÛŒØ± Ø´Ù…Ø§Ø±Ù‡",
-      demoOtp: "Ú©Ø¯ ØªØ³Øª",
-      enterNamePhone: "Ù†Ø§Ù… Ùˆ Ø´Ù…Ø§Ø±Ù‡ Ù…ÙˆØ¨Ø§ÛŒÙ„ Ø±Ø§ ÙˆØ§Ø±Ø¯ Ú©Ù†.",
-      invalidOtp: "Ú©Ø¯ ØªØ§ÛŒÛŒØ¯ Ø§Ø´ØªØ¨Ø§Ù‡ Ø§Ø³Øª.",
-      invalidPhone: "Ø´Ù…Ø§Ø±Ù‡ Ù…ÙˆØ¨Ø§ÛŒÙ„ Ù…Ø¹ØªØ¨Ø± ÙˆØ§Ø±Ø¯ Ú©Ù†.",
-      otpLabel: "Ú©Ø¯ ØªØ§ÛŒÛŒØ¯",
-      otpPlaceholder: "Ú©Ø¯ Û¶ Ø±Ù‚Ù…ÛŒ Ø±Ø§ ÙˆØ§Ø±Ø¯ Ú©Ù†",
-      phoneLabel: "Ø´Ù…Ø§Ø±Ù‡ Ù…ÙˆØ¨Ø§ÛŒÙ„",
+      autoHint: "کد را کامل وارد کن؛ اگر درست باشد خودکار وارد می‌شوی.",
+      changePhone: "تغییر شماره",
+      demoOtp: "کد تست",
+      enterNamePhone: "نام و شماره موبایل را وارد کن.",
+      invalidOtp: "کد تایید اشتباه است.",
+      invalidPhone: "شماره موبایل معتبر وارد کن.",
+      otpLabel: "کد تایید",
+      otpPlaceholder: "کد ۶ رقمی را وارد کن",
+      phoneLabel: "شماره موبایل",
       phonePlaceholder: "09123456789",
-      sendCode: "Ø§Ø±Ø³Ø§Ù„ Ú©Ø¯"
+      sendCode: "ارسال کد"
     },
     ar: {
-      autoHint: "Ø£Ø¯Ø®Ù„ Ø§Ù„Ø±Ù…Ø² ÙƒØ§Ù…Ù„Ø§Ù‹Ø› Ø¥Ø°Ø§ ÙƒØ§Ù† ØµØ­ÙŠØ­Ø§Ù‹ Ø³ÙŠØªÙ… ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„ ØªÙ„Ù‚Ø§Ø¦ÙŠØ§Ù‹.",
-      changePhone: "ØªØºÙŠÙŠØ± Ø§Ù„Ø±Ù‚Ù…",
-      demoOtp: "Ø±Ù…Ø² ØªØ¬Ø±ÙŠØ¨ÙŠ",
-      enterNamePhone: "Ø£Ø¯Ø®Ù„ Ø§Ù„Ø§Ø³Ù… ÙˆØ±Ù‚Ù… Ø§Ù„Ù‡Ø§ØªÙ.",
-      invalidOtp: "Ø±Ù…Ø² Ø§Ù„ØªØ­Ù‚Ù‚ ØºÙŠØ± ØµØ­ÙŠØ­.",
-      invalidPhone: "Ø£Ø¯Ø®Ù„ Ø±Ù‚Ù… Ù‡Ø§ØªÙ ØµØ­ÙŠØ­Ø§Ù‹.",
-      otpLabel: "Ø±Ù…Ø² Ø§Ù„ØªØ­Ù‚Ù‚",
-      otpPlaceholder: "Ø£Ø¯Ø®Ù„ Ø§Ù„Ø±Ù…Ø² Ø§Ù„Ù…ÙƒÙˆÙ† Ù…Ù† 6 Ø£Ø±Ù‚Ø§Ù…",
-      phoneLabel: "Ø±Ù‚Ù… Ø§Ù„Ù‡Ø§ØªÙ",
+      autoHint: "أدخل الرمز كاملاً؛ إذا كان صحيحاً سيتم تسجيل الدخول تلقائياً.",
+      changePhone: "تغيير الرقم",
+      demoOtp: "رمز تجريبي",
+      enterNamePhone: "أدخل الاسم ورقم الهاتف.",
+      invalidOtp: "رمز التحقق غير صحيح.",
+      invalidPhone: "أدخل رقم هاتف صحيحاً.",
+      otpLabel: "رمز التحقق",
+      otpPlaceholder: "أدخل الرمز المكون من 6 أرقام",
+      phoneLabel: "رقم الهاتف",
       phonePlaceholder: "09123456789",
-      sendCode: "Ø¥Ø±Ø³Ø§Ù„ Ø§Ù„Ø±Ù…Ø²"
+      sendCode: "إرسال الرمز"
     }
   }[language];
   const menuText = {
@@ -279,16 +316,16 @@ export default function DashboardPage() {
       profile: "Profile"
     },
     fa: {
-      admin: "Ù¾Ù†Ù„ Ø§Ø¯Ù…ÛŒÙ†",
-      cart: "Ø³Ø¨Ø¯ Ø®Ø±ÛŒØ¯",
-      language: "Ø²Ø¨Ø§Ù†",
-      profile: "Ù¾Ø±ÙˆÙØ§ÛŒÙ„"
+      admin: "پنل ادمین",
+      cart: "سبد خرید",
+      language: "زبان",
+      profile: "پروفایل"
     },
     ar: {
-      admin: "Ù„ÙˆØ­Ø© Ø§Ù„Ù…Ø¯ÙŠØ±",
-      cart: "Ø³Ù„Ø© Ø§Ù„ØªØ³ÙˆÙ‚",
-      language: "Ø§Ù„Ù„ØºØ©",
-      profile: "Ø§Ù„Ù…Ù„Ù Ø§Ù„Ø´Ø®ØµÙŠ"
+      admin: "لوحة المدير",
+      cart: "سلة التسوق",
+      language: "اللغة",
+      profile: "الملف الشخصي"
     }
   }[language];
 
@@ -337,20 +374,35 @@ export default function DashboardPage() {
     }
 
     window.localStorage.setItem(cartStorageKey, JSON.stringify(cartItems));
-  }, [cartItems, cartLoaded]);
+    if (user?.phone) {
+      fetch(`/api/backend/cart/${encodeURIComponent(user.phone)}`, {
+        method: "PUT",
+        headers: {
+          ...(user.token ? { Authorization: `Bearer ${user.token}` } : {}),
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ items: cartItems })
+      }).catch(() => undefined);
+    }
+  }, [cartItems, cartLoaded, user?.phone]);
 
   useEffect(() => {
     const storedWishlist = window.localStorage.getItem(wishlistStorageKey);
+    const storedWishlistItems = window.localStorage.getItem(wishlistItemsStorageKey);
 
-    if (!storedWishlist) {
+    if (!storedWishlist && !storedWishlistItems) {
       setWishlistLoaded(true);
       return;
     }
 
     try {
-      setWishlistUrls(JSON.parse(storedWishlist) as string[]);
+      const savedUrls = storedWishlist ? (JSON.parse(storedWishlist) as string[]) : [];
+      const savedItems = storedWishlistItems ? (JSON.parse(storedWishlistItems) as ProductSearchResult[]) : [];
+      setWishlistItems(savedItems);
+      setWishlistUrls(Array.from(new Set([...savedUrls, ...savedItems.map((item) => item.url)])));
     } catch {
       window.localStorage.removeItem(wishlistStorageKey);
+      window.localStorage.removeItem(wishlistItemsStorageKey);
     } finally {
       setWishlistLoaded(true);
     }
@@ -362,7 +414,18 @@ export default function DashboardPage() {
     }
 
     window.localStorage.setItem(wishlistStorageKey, JSON.stringify(wishlistUrls));
-  }, [wishlistLoaded, wishlistUrls]);
+    window.localStorage.setItem(wishlistItemsStorageKey, JSON.stringify(wishlistItems));
+    if (user?.phone) {
+      fetch(`/api/backend/wishlist/${encodeURIComponent(user.phone)}`, {
+        method: "PUT",
+        headers: {
+          ...(user.token ? { Authorization: `Bearer ${user.token}` } : {}),
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ items: wishlistItems })
+      }).catch(() => undefined);
+    }
+  }, [wishlistItems, wishlistLoaded, wishlistUrls, user?.phone, user?.token]);
 
   useEffect(() => {
     if (!toastMessage) {
@@ -455,10 +518,15 @@ export default function DashboardPage() {
     setWishlistUrls((currentUrls) => {
       if (currentUrls.includes(product.url)) {
         setToastMessage(uiText.removedSaved);
+        setWishlistItems((currentItems) => currentItems.filter((item) => item.url !== product.url));
         return currentUrls.filter((url) => url !== product.url);
       }
 
       setToastMessage(uiText.savedProduct);
+      setWishlistItems((currentItems) => {
+        const withoutDuplicate = currentItems.filter((item) => item.url !== product.url);
+        return [product, ...withoutDuplicate];
+      });
       return [...currentUrls, product.url];
     });
   }
@@ -520,8 +588,8 @@ export default function DashboardPage() {
     setTheme((currentTheme) => (currentTheme === "dark" ? "light" : "dark"));
   }
 
-  function completeUserLogin(name: string, phone: string) {
-    const nextUser: UserProfile = { name, email: phone, phone, role: "user" };
+  function completeUserLogin(name: string, phone: string, role: "admin" | "user" = "user", token?: string) {
+    const nextUser: UserProfile = { name, email: phone, phone, role, token };
     window.localStorage.setItem(userStorageKey, JSON.stringify(nextUser));
     setUser(nextUser);
     setLoginError("");
@@ -532,11 +600,29 @@ export default function DashboardPage() {
     setMenuOpen(false);
   }
 
-  function handleLogin(event: FormEvent<HTMLFormElement>) {
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (loginMode === "admin") {
       const username = adminUsername.trim();
+
+      try {
+        const response = await fetch("/api/backend/auth/admin-login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: adminPassword, username })
+        });
+
+        if (!response.ok) {
+          throw new Error("Admin login failed");
+        }
+
+        const data = (await response.json()) as { token?: string; user: { name: string; phone: string; role: "admin" } };
+        completeUserLogin(data.user.name, data.user.phone, data.user.role, data.token);
+        return;
+      } catch {
+        // Fallback keeps the local demo usable if the backend is offline.
+      }
 
       if (username !== "admin" || adminPassword !== "123455") {
         setLoginError("Invalid admin username or password.");
@@ -566,12 +652,46 @@ export default function DashboardPage() {
     }
 
     if (!otpSent) {
-      const nextOtp = Math.floor(100000 + Math.random() * 900000).toString();
-      setGeneratedOtp(nextOtp);
-      setOtpSent(true);
-      setOtpCode("");
-      setLoginError("");
+      try {
+        const response = await fetch("/api/backend/auth/request-otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name, phone })
+        });
+
+        if (!response.ok) {
+          throw new Error("OTP request failed");
+        }
+
+        const data = (await response.json()) as { code?: string };
+        setGeneratedOtp(data.code ?? "");
+        setOtpSent(true);
+        setOtpCode("");
+        setLoginError("");
+      } catch {
+        const nextOtp = Math.floor(100000 + Math.random() * 900000).toString();
+        setGeneratedOtp(nextOtp);
+        setOtpSent(true);
+        setOtpCode("");
+        setLoginError("");
+      }
       return;
+    }
+
+    try {
+      const response = await fetch("/api/backend/auth/verify-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: otpCode.trim(), phone })
+      });
+
+      if (response.ok) {
+        const data = (await response.json()) as { token?: string; user: { name: string; phone: string; role: "user" } };
+        completeUserLogin(data.user.name, data.user.phone, data.user.role, data.token);
+        return;
+      }
+    } catch {
+      // Fallback to local demo OTP below.
     }
 
     if (otpCode.trim() !== generatedOtp) {
@@ -712,9 +832,55 @@ export default function DashboardPage() {
 
   return (
     <main className="findora-home-bg min-h-screen text-cyan-50">
-      <header className="relative z-[100] border-b border-cyan-300/10 bg-slate-950/50 backdrop-blur-xl">
+      <header className="sticky top-0 z-[300] overflow-visible border-b border-cyan-300/10 bg-slate-950/50 backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4" dir="ltr">
-          <div />
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <button
+                aria-expanded={languageOpen}
+                aria-label={uiText.translate}
+                className="grid h-10 w-10 place-items-center rounded-2xl border border-cyan-300/25 bg-cyan-300/10 text-cyan-100 shadow-sm transition hover:border-cyan-200 hover:bg-cyan-300/20"
+                onClick={() => setLanguageOpen((open) => !open)}
+                title={uiText.translate}
+                type="button"
+              >
+                <HeaderIcon name="translate" />
+              </button>
+
+              {languageOpen ? (
+                <div className="absolute left-0 top-12 z-[9999] grid w-40 gap-2 rounded-2xl border border-cyan-300/20 bg-slate-950/95 p-2 shadow-[0_24px_80px_rgba(0,0,0,0.45)] backdrop-blur-xl">
+                  {[
+                    { code: "fa" as Language, label: "فارسی" },
+                    { code: "en" as Language, label: "English" },
+                    { code: "ar" as Language, label: "العربية" }
+                  ].map((item) => (
+                    <button
+                      className={`rounded-xl border px-3 py-2 text-start text-xs font-black transition ${
+                        language === item.code
+                          ? "border-cyan-300/60 bg-cyan-300/20 text-cyan-100"
+                          : "border-cyan-300/20 bg-cyan-300/10 text-slate-300 hover:border-cyan-300/40"
+                      }`}
+                      key={item.code}
+                      onClick={() => handleLanguageChange(item.code)}
+                      type="button"
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+
+            <button
+              aria-label={theme === "dark" ? uiText.modeLight : uiText.modeDark}
+              className="grid h-10 w-10 place-items-center rounded-2xl border border-cyan-300/25 bg-cyan-300/10 text-cyan-100 shadow-sm transition hover:border-cyan-200 hover:bg-cyan-300/20"
+              onClick={toggleTheme}
+              title={theme === "dark" ? uiText.modeLight : uiText.modeDark}
+              type="button"
+            >
+              <HeaderIcon name="moon" />
+            </button>
+          </div>
 
           <div className="flex items-center gap-4">
             <BrandLogo iconOnly subtitle={text.searchWorkspace} />
@@ -1183,13 +1349,9 @@ export default function DashboardPage() {
       <footer className="mx-auto flex max-w-5xl flex-col gap-3 border-t border-cyan-300/10 px-6 py-6 text-sm text-slate-400 sm:flex-row sm:items-center sm:justify-between">
         <p>Findora</p>
         <div className="flex flex-wrap gap-4 sm:justify-end">
-          <button
-            className="transition hover:text-cyan-100"
-            onClick={() => setAboutOpen(true)}
-            type="button"
-          >
+          <Link className="transition hover:text-cyan-100" href="/profile?section=about">
             {uiText.footerAbout}
-          </button>
+          </Link>
           <Link className="transition hover:text-cyan-100" href="/profile?section=support">
             {uiText.footerSupport}
           </Link>

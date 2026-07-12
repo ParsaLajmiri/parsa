@@ -35,6 +35,7 @@ type UserProfile = {
   email: string;
   phone?: string;
   role?: "admin" | "user";
+  token?: string;
 };
 
 type CheckoutStep = 1 | 2 | 3;
@@ -183,7 +184,21 @@ export default function CartPage() {
     }
 
     try {
-      setUser(JSON.parse(storedUser) as UserProfile);
+      const parsedUser = JSON.parse(storedUser) as UserProfile;
+      setUser(parsedUser);
+      if (parsedUser.phone) {
+        fetch(`/api/backend/cart/${encodeURIComponent(parsedUser.phone)}`, {
+          headers: parsedUser.token ? { Authorization: `Bearer ${parsedUser.token}` } : {}
+        })
+          .then((response) => (response.ok ? response.json() : null))
+          .then((data: { items?: CartItem[] } | null) => {
+            if (data?.items?.length) {
+              setCartItems(data.items);
+              window.localStorage.setItem(cartStorageKey, JSON.stringify(data.items));
+            }
+          })
+          .catch(() => undefined);
+      }
     } catch {
       window.localStorage.removeItem(userStorageKey);
       router.replace("/");
@@ -213,7 +228,17 @@ export default function CartPage() {
     }
 
     window.localStorage.setItem(cartStorageKey, JSON.stringify(cartItems));
-  }, [cartItems, cartLoaded]);
+    if (user?.phone) {
+      fetch(`/api/backend/cart/${encodeURIComponent(user.phone)}`, {
+        method: "PUT",
+        headers: {
+          ...(user.token ? { Authorization: `Bearer ${user.token}` } : {}),
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ items: cartItems })
+      }).catch(() => undefined);
+    }
+  }, [cartItems, cartLoaded, user?.phone, user?.token]);
 
   const cartCount = useMemo(() => {
     return cartItems.reduce((total, item) => total + item.quantity, 0);
@@ -244,16 +269,38 @@ export default function CartPage() {
     }
   }
 
-  function finishPayment() {
+  async function finishPayment() {
     if (cartItems.length > 0) {
       const paymentTitle = paymentMethods.find((method) => method.id === paymentMethod)?.title ?? "درگاه پرداخت";
-      const nextOrder: OrderHistoryItem = {
+      let nextOrder: OrderHistoryItem = {
         id: orderNumber,
         createdAt: new Date().toISOString(),
         paymentMethod: paymentTitle,
         total: cartTotal,
         items: cartItems
       };
+
+      if (user?.phone) {
+        try {
+          const response = await fetch("/api/backend/orders", {
+            method: "POST",
+            headers: {
+              ...(user.token ? { Authorization: `Bearer ${user.token}` } : {}),
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ items: cartItems, paymentMethod: paymentTitle, phone: user.phone })
+          });
+
+          if (response.ok) {
+            const data = (await response.json()) as { order?: OrderHistoryItem };
+            if (data.order) {
+              nextOrder = data.order;
+            }
+          }
+        } catch {
+          // Keep local fallback order.
+        }
+      }
 
       try {
         const storedOrders = window.localStorage.getItem(orderHistoryStorageKey);

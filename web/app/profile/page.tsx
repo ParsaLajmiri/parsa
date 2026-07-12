@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -20,6 +20,7 @@ type UserProfile = {
   email: string;
   phone?: string;
   role?: "admin" | "user";
+  token?: string;
 };
 
 type CartItem = {
@@ -32,6 +33,8 @@ type CartItem = {
   quantity: number;
 };
 
+type SavedProduct = Omit<CartItem, "quantity">;
+
 type OrderHistoryItem = {
   id: string;
   createdAt: string;
@@ -40,7 +43,7 @@ type OrderHistoryItem = {
   items: CartItem[];
 };
 
-type ProfileSection = "account" | "devices" | "wallet" | "cards" | "cart" | "history" | "support";
+type ProfileSection = "account" | "devices" | "wallet" | "cards" | "cart" | "history" | "support" | "about";
 type ThemeMode = "dark" | "light";
 
 const themeStorageKey = "findora-theme";
@@ -49,10 +52,29 @@ const supportTicketsStorageKey = "findora-support-tickets";
 const orderHistoryStorageKey = "findora-order-history";
 
 type SupportTicket = {
+  answer?: string;
   id: string;
   message: string;
   status: "open" | "answered";
   subject: string;
+};
+
+type DeviceItem = {
+  id: string;
+  name: string;
+  ip: string;
+  current: boolean;
+  createdAt: string;
+  lastActivity: string;
+};
+
+type BankCardItem = {
+  id: string;
+  brand: string;
+  holder: string;
+  last4: string;
+  lastUsedAt: string;
+  useCount: number;
 };
 
 function getStoredTheme(): ThemeMode {
@@ -65,6 +87,8 @@ function getStoredTheme(): ThemeMode {
 
 const profileText = {
   en: {
+    about: "About us",
+    aboutHint: "Findora mission, product vision, and contact details",
     account: "Account settings",
     accountHint: "Profile, mobile number, and personal details",
     activeDevices: "Active devices",
@@ -96,66 +120,70 @@ const profileText = {
     welcome: "Welcome back"
   },
   fa: {
-    account: "تنظیمات حساب کاربری",
-    accountHint: "پروفایل، شماره موبایل و اطلاعات شخصی",
-    activeDevices: "دستگاه‌های فعال",
-    activeDevicesHint: "فهرست دستگاه‌های متصل به این حساب",
-    bankCards: "کارت‌های بانکی",
-    browser: "مرورگر",
-    cart: "سبد خرید",
-    cartHint: "محصولات ذخیره‌شده برای خرید",
-    cartTotal: "جمع سبد خرید",
-    currentDevice: "دستگاه فعلی",
-    deleteAllDevices: "حذف همه دستگاه‌ها",
-    deleteDevice: "حذف دستگاه",
-    devices: "دستگاه",
-    firstLogin: "اولین ورود",
-    ipAddress: "آی‌پی دستگاه",
-    lastActivity: "آخرین فعالیت",
-    mobileNumber: "شماره موبایل",
-    orderHistory: "تاریخچه خرید",
-    pageTitle: "پروفایل",
-    pageSubtitle: "مدیریت پروفایل، کیف پول، کارت‌ها و سفارش‌ها",
-    profile: "پروفایل",
-    safe: "مطمئن",
-    searchPlaceholder: "جستجوی محصول، قیمت، سفارش...",
-    supportTickets: "تیکت‌های پشتیبانی",
-    unknown: "نامشخص",
-    viewCartPage: "باز کردن صفحه سبد خرید",
-    wallet: "کیف پول",
-    walletBalance: "۰",
-    welcome: "خوش آمدی"
+    about: "About us",
+    aboutHint: "Findora mission, product vision, and contact details",
+    account: "Account settings",
+    accountHint: "Profile, mobile number, and personal details",
+    activeDevices: "Active devices",
+    activeDevicesHint: "Devices connected to this account",
+    bankCards: "Bank cards",
+    browser: "Browser",
+    cart: "Shopping cart",
+    cartHint: "Items saved for checkout",
+    cartTotal: "Cart total",
+    currentDevice: "Current device",
+    deleteAllDevices: "Remove all devices",
+    deleteDevice: "Remove device",
+    devices: "devices",
+    firstLogin: "First login",
+    ipAddress: "IP address",
+    lastActivity: "Last activity",
+    mobileNumber: "Mobile number",
+    orderHistory: "Purchase history",
+    pageTitle: "Profile",
+    pageSubtitle: "Manage your account, devices, cart, and orders.",
+    profile: "Profile",
+    safe: "Trusted",
+    searchPlaceholder: "Search products, prices, orders...",
+    supportTickets: "Support tickets",
+    unknown: "Unknown",
+    viewCartPage: "Open full cart",
+    wallet: "Wallet",
+    walletBalance: "0",
+    welcome: "Welcome back"
   },
   ar: {
-    account: "إعدادات الحساب",
-    accountHint: "الملف الشخصي ورقم الهاتف والمعلومات الشخصية",
-    activeDevices: "الأجهزة النشطة",
-    activeDevicesHint: "الأجهزة المتصلة بهذا الحساب",
-    bankCards: "البطاقات البنكية",
-    browser: "المتصفح",
-    cart: "سلة التسوق",
-    cartHint: "العناصر المحفوظة للدفع",
-    cartTotal: "إجمالي السلة",
-    currentDevice: "الجهاز الحالي",
-    deleteAllDevices: "إزالة كل الأجهزة",
-    deleteDevice: "إزالة الجهاز",
-    devices: "أجهزة",
-    firstLogin: "أول دخول",
-    ipAddress: "عنوان الجهاز",
-    lastActivity: "آخر نشاط",
-    mobileNumber: "رقم الهاتف",
-    orderHistory: "سجل الشراء",
-    pageTitle: "الملف الشخصي",
-    pageSubtitle: "إدارة الحساب والمحفظة والبطاقات والطلبات",
-    profile: "الملف الشخصي",
-    safe: "موثوق",
-    searchPlaceholder: "ابحث عن المنتجات والأسعار والطلبات...",
-    supportTickets: "تذاكر الدعم",
-    unknown: "غير معروف",
-    viewCartPage: "فتح صفحة السلة",
-    wallet: "المحفظة",
-    walletBalance: "٠",
-    welcome: "مرحباً بعودتك"
+    about: "About us",
+    aboutHint: "Findora mission, product vision, and contact details",
+    account: "Account settings",
+    accountHint: "Profile, mobile number, and personal details",
+    activeDevices: "Active devices",
+    activeDevicesHint: "Devices connected to this account",
+    bankCards: "Bank cards",
+    browser: "Browser",
+    cart: "Shopping cart",
+    cartHint: "Items saved for checkout",
+    cartTotal: "Cart total",
+    currentDevice: "Current device",
+    deleteAllDevices: "Remove all devices",
+    deleteDevice: "Remove device",
+    devices: "devices",
+    firstLogin: "First login",
+    ipAddress: "IP address",
+    lastActivity: "Last activity",
+    mobileNumber: "Mobile number",
+    orderHistory: "Purchase history",
+    pageTitle: "Profile",
+    pageSubtitle: "Manage your account, devices, cart, and orders.",
+    profile: "Profile",
+    safe: "Trusted",
+    searchPlaceholder: "Search products, prices, orders...",
+    supportTickets: "Support tickets",
+    unknown: "Unknown",
+    viewCartPage: "Open full cart",
+    wallet: "Wallet",
+    walletBalance: "0",
+    welcome: "Welcome back"
   }
 };
 
@@ -166,6 +194,13 @@ function Icon({ name }: { name: ProfileSection | "logout" | "search" | "device" 
       <>
         <path d="M20 21a8 8 0 0 0-16 0" />
         <circle cx="12" cy="7" r="4" />
+      </>
+    ),
+    about: (
+      <>
+        <circle cx="12" cy="12" r="10" />
+        <path d="M12 16v-4" />
+        <path d="M12 8h.01" />
       </>
     ),
     devices: (
@@ -261,6 +296,178 @@ function Icon({ name }: { name: ProfileSection | "logout" | "search" | "device" 
   );
 }
 
+const fixedProfileText: typeof profileText = {
+  en: profileText.en,
+  fa: {
+    about: "درباره ما",
+    aboutHint: "معرفی Findora، هدف سایت و راه‌های ارتباطی",
+    account: "تنظیمات حساب کاربری",
+    accountHint: "پروفایل، شماره موبایل و اطلاعات شخصی",
+    activeDevices: "دستگاه‌های فعال",
+    activeDevicesHint: "فهرست دستگاه‌های متصل به این حساب",
+    bankCards: "کارت‌های بانکی",
+    browser: "مرورگر",
+    cart: "سبد خرید",
+    cartHint: "محصولات ذخیره‌شده برای خرید",
+    cartTotal: "جمع سبد خرید",
+    currentDevice: "دستگاه فعلی",
+    deleteAllDevices: "حذف همه دستگاه‌ها",
+    deleteDevice: "حذف دستگاه",
+    devices: "دستگاه",
+    firstLogin: "اولین ورود",
+    ipAddress: "آی‌پی دستگاه",
+    lastActivity: "آخرین فعالیت",
+    mobileNumber: "شماره موبایل",
+    orderHistory: "تاریخچه خرید",
+    pageTitle: "پروفایل",
+    pageSubtitle: "مدیریت پروفایل، کیف پول، کارت‌ها و سفارش‌ها",
+    profile: "پروفایل",
+    safe: "مطمئن",
+    searchPlaceholder: "جستجوی محصول، قیمت، سفارش...",
+    supportTickets: "تیکت‌های پشتیبانی",
+    unknown: "نامشخص",
+    viewCartPage: "باز کردن سبد خرید",
+    wallet: "کیف پول",
+    walletBalance: "۰",
+    welcome: "خوش آمدی"
+  },
+  ar: {
+    about: "من نحن",
+    aboutHint: "رسالة Findora ورؤية المنتج وطرق التواصل",
+    account: "إعدادات الحساب",
+    accountHint: "الملف الشخصي ورقم الهاتف والمعلومات الشخصية",
+    activeDevices: "الأجهزة النشطة",
+    activeDevicesHint: "الأجهزة المتصلة بهذا الحساب",
+    bankCards: "البطاقات البنكية",
+    browser: "المتصفح",
+    cart: "سلة التسوق",
+    cartHint: "العناصر المحفوظة للدفع",
+    cartTotal: "إجمالي السلة",
+    currentDevice: "الجهاز الحالي",
+    deleteAllDevices: "إزالة كل الأجهزة",
+    deleteDevice: "إزالة الجهاز",
+    devices: "أجهزة",
+    firstLogin: "أول دخول",
+    ipAddress: "عنوان الجهاز",
+    lastActivity: "آخر نشاط",
+    mobileNumber: "رقم الهاتف",
+    orderHistory: "سجل الشراء",
+    pageTitle: "الملف الشخصي",
+    pageSubtitle: "إدارة الحساب والمحفظة والبطاقات والطلبات",
+    profile: "الملف الشخصي",
+    safe: "موثوق",
+    searchPlaceholder: "ابحث عن المنتجات والأسعار والطلبات...",
+    supportTickets: "تذاكر الدعم",
+    unknown: "غير معروف",
+    viewCartPage: "فتح سلة التسوق",
+    wallet: "المحفظة",
+    walletBalance: "٠",
+    welcome: "مرحباً بعودتك"
+  }
+};
+
+const profileCopy = {
+  en: {
+    aboutBodyA:
+      "Findora is an intelligent shopping assistant that helps users understand products, compare prices, and make cleaner buying decisions.",
+    aboutBodyB:
+      "Users can describe what they need like a conversation with a shopping advisor, then Findora shows relevant options and practical buying notes.",
+    aboutCards: [
+      ["Fast comparison", "Prices and options are shown in one organized workspace."],
+      ["AI shopping assistant", "Users can ask questions and get product guidance."],
+      ["Shopping profile", "Cart, wallet, tickets, and order history stay inside the user panel."]
+    ],
+    amountPlaceholder: "Amount in toman",
+    charge: "Charge",
+    chargeWallet: "Charge wallet",
+    contact: "Contact",
+    createTicket: "Create support ticket",
+    describeIssue: "Describe your issue...",
+    goToCart: "Go to cart",
+    noCards: "No saved cards yet",
+    noCardsHint: "After your first gateway payment, a sample card appears here.",
+    noTickets: "No tickets yet.",
+    open: "Open",
+    phone: "Phone number",
+    recentTickets: "Recent tickets",
+    removeCard: "Remove card",
+    sendTicket: "Send ticket",
+    subject: "Issue subject",
+    support: "Support",
+    supportAction: "Create support ticket",
+    ticketAnswered: "Answered",
+    uses: "Uses",
+    walletBalance: "Wallet balance",
+    walletHint: "Charge your wallet and use the balance during checkout."
+  },
+  fa: {
+    aboutBodyA:
+      "Findora یک دستیار هوشمند خرید و مقایسه قیمت است که کمک می‌کند قبل از خرید، محصول را بهتر بشناسی، قیمت‌ها را راحت‌تر مقایسه کنی و با دید بازتری تصمیم بگیری.",
+    aboutBodyB:
+      "در Findora می‌توانی مثل صحبت با یک مشاور خرید، نیازت را توضیح بدهی؛ مثلا بگویی دنبال گوشی مناسب عکاسی، لپ‌تاپ دانشجویی یا هدفون اقتصادی هستی.",
+    aboutCards: [
+      ["مقایسه سریع", "قیمت‌ها و گزینه‌های مختلف در یک محیط منظم کنار هم نمایش داده می‌شوند."],
+      ["دستیار هوشمند", "کاربر فقط نام محصول را نمی‌نویسد؛ می‌تواند سؤال بپرسد و راهنمایی بگیرد."],
+      ["پروفایل خرید", "سبد خرید، کیف پول، تیکت‌ها و تاریخچه خرید در پنل کاربری نگهداری می‌شوند."]
+    ],
+    amountPlaceholder: "مبلغ به تومان",
+    charge: "شارژ",
+    chargeWallet: "شارژ کیف پول",
+    contact: "راه‌های ارتباطی",
+    createTicket: "ثبت تیکت پشتیبانی",
+    describeIssue: "مشکل خودت را کامل توضیح بده...",
+    goToCart: "رفتن به سبد خرید",
+    noCards: "هنوز کارتی ذخیره نشده است",
+    noCardsHint: "بعد از اولین پرداخت در درگاه، کارت نمونه اینجا نمایش داده می‌شود.",
+    noTickets: "هنوز تیکتی ثبت نشده است.",
+    open: "باز",
+    phone: "شماره تماس",
+    recentTickets: "تیکت‌های اخیر",
+    removeCard: "حذف کارت",
+    sendTicket: "ارسال تیکت",
+    subject: "موضوع مشکل",
+    support: "پشتیبانی",
+    supportAction: "ثبت تیکت پشتیبانی",
+    ticketAnswered: "پاسخ داده شد",
+    uses: "دفعات استفاده",
+    walletBalance: "موجودی کیف پول",
+    walletHint: "کیف پول خودت را شارژ کن و در مرحله پرداخت از موجودی استفاده کن."
+  },
+  ar: {
+    aboutBodyA:
+      "Findora مساعد ذكي للتسوق ومقارنة الأسعار يساعد المستخدم على فهم المنتج ومقارنة الخيارات قبل الشراء.",
+    aboutBodyB:
+      "يمكنك وصف احتياجك مثل محادثة مع مستشار شراء، ثم يعرض Findora خيارات مرتبطة ونصائح مفيدة.",
+    aboutCards: [
+      ["مقارنة سريعة", "تظهر الأسعار والخيارات في مساحة منظمة واحدة."],
+      ["مساعد ذكي", "يمكن للمستخدم طرح الأسئلة والحصول على إرشاد للشراء."],
+      ["ملف الشراء", "السلة والمحفظة والتذاكر وسجل الطلبات داخل لوحة المستخدم."]
+    ],
+    amountPlaceholder: "المبلغ بالتومان",
+    charge: "شحن",
+    chargeWallet: "شحن المحفظة",
+    contact: "طرق التواصل",
+    createTicket: "إنشاء تذكرة دعم",
+    describeIssue: "اشرح مشكلتك بالتفصيل...",
+    goToCart: "الذهاب إلى السلة",
+    noCards: "لا توجد بطاقات محفوظة بعد",
+    noCardsHint: "بعد أول عملية دفع ستظهر بطاقة نموذجية هنا.",
+    noTickets: "لا توجد تذاكر بعد.",
+    open: "مفتوح",
+    phone: "رقم الهاتف",
+    recentTickets: "التذاكر الأخيرة",
+    removeCard: "حذف البطاقة",
+    sendTicket: "إرسال التذكرة",
+    subject: "موضوع المشكلة",
+    support: "الدعم",
+    supportAction: "إنشاء تذكرة دعم",
+    ticketAnswered: "تم الرد",
+    uses: "مرات الاستخدام",
+    walletBalance: "رصيد المحفظة",
+    walletHint: "اشحن محفظتك واستخدم الرصيد أثناء الدفع."
+  }
+};
+
 function formatCartPrice(currency: string, price: number) {
   const label = currency === "USD" ? "تومان" : currency;
   return `${label} ${Math.round(price).toLocaleString("fa-IR")}`;
@@ -282,10 +489,12 @@ function formatOrderDate(date: string) {
 
 export default function ProfilePage() {
   const router = useRouter();
-  const [language, setLanguage] = useState<Language>("en");
+  const [language, setLanguage] = useState<Language>("fa");
   const [theme, setTheme] = useState<ThemeMode>(getStoredTheme);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [savedItems, setSavedItems] = useState<SavedProduct[]>([]);
+  const [bankCards, setBankCards] = useState<BankCardItem[]>([]);
   const [activeSection, setActiveSection] = useState<ProfileSection>("devices");
   const [languageOpen, setLanguageOpen] = useState(false);
   const [walletAmount, setWalletAmount] = useState("");
@@ -294,8 +503,10 @@ export default function ProfilePage() {
   const [ticketSubject, setTicketSubject] = useState("");
   const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
   const [orderHistory, setOrderHistory] = useState<OrderHistoryItem[]>([]);
+  const [devices, setDevices] = useState<DeviceItem[]>([]);
   const text = copy[language];
-  const pText = profileText[language];
+  const pText = fixedProfileText[language];
+  const profileDetails = profileCopy[language];
   const rtl = isRtl(language);
 
   useEffect(() => {
@@ -316,16 +527,20 @@ export default function ProfilePage() {
 
     if (
       requestedSection &&
-      ["account", "devices", "wallet", "cards", "cart", "history", "support"].includes(requestedSection)
+      ["account", "devices", "wallet", "cards", "cart", "history", "support", "about"].includes(requestedSection)
     ) {
       setActiveSection(requestedSection);
     }
 
+    let parsedUser: UserProfile;
+
     try {
-      setUser(JSON.parse(storedUser) as UserProfile);
+      parsedUser = JSON.parse(storedUser) as UserProfile;
+      setUser(parsedUser);
     } catch {
       window.localStorage.removeItem(userStorageKey);
       router.replace("/");
+      return;
     }
 
     if (storedCart) {
@@ -355,6 +570,67 @@ export default function ProfilePage() {
         window.localStorage.removeItem(orderHistoryStorageKey);
       }
     }
+
+    if (parsedUser.phone) {
+      const authHeaders: HeadersInit = parsedUser.token ? { Authorization: `Bearer ${parsedUser.token}` } : {};
+      void fetch(`/api/backend/cart/${encodeURIComponent(parsedUser.phone)}`, { headers: authHeaders })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data: { items?: CartItem[] } | null) => {
+          if (data?.items) {
+            setCartItems(data.items);
+            window.localStorage.setItem(cartStorageKey, JSON.stringify(data.items));
+          }
+        })
+        .catch(() => undefined);
+
+      void fetch(`/api/backend/cards/${encodeURIComponent(parsedUser.phone)}`, { headers: authHeaders })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data: { cards?: BankCardItem[] } | null) => {
+          if (data?.cards) {
+            setBankCards(data.cards);
+          }
+        })
+        .catch(() => undefined);
+
+      void fetch(`/api/backend/wallet/${encodeURIComponent(parsedUser.phone)}`, { headers: authHeaders })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data: { balance?: number } | null) => {
+          if (typeof data?.balance === "number") {
+            setWalletBalance(data.balance);
+            window.localStorage.setItem(walletStorageKey, String(data.balance));
+          }
+        })
+        .catch(() => undefined);
+
+      void fetch(`/api/backend/tickets?phone=${encodeURIComponent(parsedUser.phone)}`, { headers: authHeaders })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data: { tickets?: SupportTicket[] } | null) => {
+          if (data?.tickets) {
+            setSupportTickets(data.tickets);
+            window.localStorage.setItem(supportTicketsStorageKey, JSON.stringify(data.tickets));
+          }
+        })
+        .catch(() => undefined);
+
+      void fetch(`/api/backend/orders?phone=${encodeURIComponent(parsedUser.phone)}`, { headers: authHeaders })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data: { orders?: OrderHistoryItem[] } | null) => {
+          if (data?.orders) {
+            setOrderHistory(data.orders);
+            window.localStorage.setItem(orderHistoryStorageKey, JSON.stringify(data.orders));
+          }
+        })
+        .catch(() => undefined);
+
+      void fetch(`/api/backend/devices/${encodeURIComponent(parsedUser.phone)}`, { headers: authHeaders })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((data: { devices?: DeviceItem[] } | null) => {
+          if (data?.devices) {
+            setDevices(data.devices);
+          }
+        })
+        .catch(() => undefined);
+    }
   }, [router]);
 
   useEffect(() => {
@@ -383,45 +659,24 @@ export default function ProfilePage() {
     return cartItems.reduce((total, item) => total + item.price * item.quantity, 0);
   }, [cartItems]);
 
-  const devices = useMemo(
-    () => [
-      {
-        id: "current-browser",
-        name: "Windows (Chrome)",
-        status: pText.currentDevice,
-        ip: "127.0.0.1",
-        firstLogin: "2026/07/08 - 09:10",
-        lastActivity: "2026/07/08 - now"
-      },
-      {
-        id: "mobile",
-        name: "iPhone",
-        status: pText.safe,
-        ip: pText.unknown,
-        firstLogin: "2026/07/05 - 14:20",
-        lastActivity: "2026/07/07 - 21:45"
-      },
-      {
-        id: "desktop",
-        name: "macOS (Chrome)",
-        status: pText.safe,
-        ip: "10.89.80.104",
-        firstLogin: "2026/07/01 - 23:05",
-        lastActivity: "2026/07/06 - 18:16"
-      }
-    ],
-    [pText]
-  );
-
   const navItems: Array<{ key: ProfileSection; title: string; subtitle: string; count?: string | number }> = [
     { key: "account", title: pText.account, subtitle: pText.accountHint },
     { key: "devices", title: pText.activeDevices, subtitle: `${devices.length} ${pText.devices}`, count: devices.length },
     { key: "wallet", title: pText.wallet, subtitle: formatToman(walletBalance) },
-    { key: "cards", title: pText.bankCards, subtitle: "1" },
+    { key: "cards", title: pText.bankCards, subtitle: bankCards.length.toLocaleString("fa-IR") },
     { key: "cart", title: pText.cart, subtitle: `${cartCount}` },
     { key: "history", title: pText.orderHistory, subtitle: orderHistory.length.toLocaleString("fa-IR") },
-    { key: "support", title: pText.supportTickets, subtitle: supportTickets.length.toLocaleString("fa-IR") }
+    { key: "support", title: pText.supportTickets, subtitle: supportTickets.length.toLocaleString("fa-IR") },
+    { key: "about", title: pText.about, subtitle: pText.aboutHint }
   ];
+
+  const adminPanelLabel = language === "fa" ? "پنل ادمین" : language === "ar" ? "لوحة الإدارة" : "Admin panel";
+  const adminPanelHint =
+    language === "fa"
+      ? "فروشگاه‌ها، کاربران، تیکت‌ها و داده‌های سیستم"
+      : language === "ar"
+        ? "المتاجر والمستخدمون والتذاكر وبيانات النظام"
+        : "Store sources, users, tickets, and system data";
 
   function handleLogout() {
     window.localStorage.removeItem(userStorageKey);
@@ -439,22 +694,183 @@ export default function ProfilePage() {
     setTheme((currentTheme) => (currentTheme === "dark" ? "light" : "dark"));
   }
 
-  function chargeWallet() {
+  async function refreshDevices(currentUser = user) {
+    if (!currentUser?.phone || !currentUser.token) {
+      return;
+    }
+
+    const response = await fetch(`/api/backend/devices/${encodeURIComponent(currentUser.phone)}`, {
+      headers: { Authorization: `Bearer ${currentUser.token}` }
+    });
+
+    if (response.ok) {
+      const data = (await response.json()) as { devices?: DeviceItem[] };
+      setDevices(data.devices ?? []);
+    }
+  }
+
+  async function deleteDevice(deviceId: string) {
+    if (!user?.phone || !user.token) {
+      return;
+    }
+
+    const response = await fetch(`/api/backend/devices/${encodeURIComponent(user.phone)}/${encodeURIComponent(deviceId)}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${user.token}` }
+    });
+
+    if (response.ok) {
+      const data = (await response.json()) as { devices?: DeviceItem[] };
+      setDevices(data.devices ?? []);
+    }
+  }
+
+  async function deleteOtherDevices() {
+    if (!user?.phone || !user.token) {
+      return;
+    }
+
+    const response = await fetch(`/api/backend/devices/${encodeURIComponent(user.phone)}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${user.token}` }
+    });
+
+    if (response.ok) {
+      const data = (await response.json()) as { devices?: DeviceItem[] };
+      setDevices(data.devices ?? []);
+    }
+  }
+
+  async function saveWishlist(nextItems: SavedProduct[]) {
+    setSavedItems(nextItems);
+
+    if (!user?.phone) {
+      return;
+    }
+
+    await fetch(`/api/backend/wishlist/${encodeURIComponent(user.phone)}`, {
+      method: "PUT",
+      headers: {
+        ...(user.token ? { Authorization: `Bearer ${user.token}` } : {}),
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ items: nextItems })
+    }).catch(() => undefined);
+  }
+
+  function removeSavedProduct(productUrl: string) {
+    void saveWishlist(savedItems.filter((item) => item.url !== productUrl));
+  }
+
+  function addSavedProductToCart(product: SavedProduct) {
+    setCartItems((currentItems) => {
+      const existingItem = currentItems.find((item) => item.url === product.url);
+      const nextItems = existingItem
+        ? currentItems.map((item) => (item.url === product.url ? { ...item, quantity: item.quantity + 1 } : item))
+        : [...currentItems, { ...product, quantity: 1 }];
+
+      window.localStorage.setItem(cartStorageKey, JSON.stringify(nextItems));
+
+      if (user?.phone) {
+        fetch(`/api/backend/cart/${encodeURIComponent(user.phone)}`, {
+          method: "PUT",
+          headers: {
+            ...(user.token ? { Authorization: `Bearer ${user.token}` } : {}),
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ items: nextItems })
+        }).catch(() => undefined);
+      }
+
+      return nextItems;
+    });
+  }
+
+  async function deleteBankCard(cardId: string) {
+    if (!user?.phone || !user.token) {
+      return;
+    }
+
+    const response = await fetch(`/api/backend/cards/${encodeURIComponent(user.phone)}/${encodeURIComponent(cardId)}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${user.token}` }
+    });
+
+    if (response.ok) {
+      const data = (await response.json()) as { cards?: BankCardItem[] };
+      setBankCards(data.cards ?? []);
+    }
+  }
+
+  async function chargeWallet() {
     const amount = Number(walletAmount.replace(/[^\d]/g, ""));
 
     if (!amount || amount < 1000) {
       return;
     }
 
-    const nextBalance = walletBalance + amount;
+    let nextBalance = walletBalance + amount;
+
+    if (user?.phone) {
+      try {
+        const response = await fetch(`/api/backend/wallet/${encodeURIComponent(user.phone)}/charge`, {
+          method: "POST",
+          headers: {
+            ...(user.token ? { Authorization: `Bearer ${user.token}` } : {}),
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ amount })
+        });
+
+        if (response.ok) {
+          const data = (await response.json()) as { balance?: number };
+          nextBalance = typeof data.balance === "number" ? data.balance : nextBalance;
+        }
+      } catch {
+        // Keep local fallback.
+      }
+    }
+
     setWalletBalance(nextBalance);
     setWalletAmount("");
     window.localStorage.setItem(walletStorageKey, String(nextBalance));
   }
 
-  function submitTicket() {
+  async function submitTicket() {
     if (!ticketSubject.trim() || !ticketMessage.trim()) {
       return;
+    }
+
+    if (user?.phone) {
+      try {
+        const response = await fetch("/api/backend/tickets", {
+          method: "POST",
+          headers: {
+            ...(user.token ? { Authorization: `Bearer ${user.token}` } : {}),
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            message: ticketMessage.trim(),
+            phone: user.phone,
+            subject: ticketSubject.trim()
+          })
+        });
+
+        if (response.ok) {
+          const data = (await response.json()) as { ticket?: SupportTicket };
+
+          if (data.ticket) {
+            const nextTickets = [data.ticket, ...supportTickets];
+            setSupportTickets(nextTickets);
+            setTicketMessage("");
+            setTicketSubject("");
+            window.localStorage.setItem(supportTicketsStorageKey, JSON.stringify(nextTickets));
+            return;
+          }
+        }
+      } catch {
+        // Keep local fallback.
+      }
     }
 
     const nextTickets: SupportTicket[] = [
@@ -492,7 +908,7 @@ export default function ProfilePage() {
             href="/dashboard"
             title={text.backToSearch}
           >
-            <span className="text-xl leading-none">{rtl ? "›" : "‹"}</span>
+            <span className="text-xl leading-none">{rtl ? ">" : "<"}</span>
           </Link>
 
           <div className="relative mx-auto hidden w-full max-w-xl sm:block">
@@ -500,7 +916,7 @@ export default function ProfilePage() {
               <Icon name="search" />
             </span>
             <input
-              className={`h-11 w-full rounded-2xl border border-slate-200 bg-slate-50 text-sm outline-none transition focus:border-cyan-300 focus:bg-white focus:ring-4 focus:ring-cyan-100 ${rtl ? "pr-12 pl-4" : "pl-12 pr-4"}`}
+              className={`h-11 w-full rounded-2xl border border-slate-200 bg-slate-50 text-sm outline-none transition focus:border-cyan-300 focus:bg-white focus:ring-4 focus:ring-cyan-100 ${rtl ? "pr-11 pl-4" : "pl-11 pr-4"}`}
               placeholder={pText.searchPlaceholder}
               type="search"
             />
@@ -549,7 +965,7 @@ export default function ProfilePage() {
                 <Icon name="moon" />
               </button>
             </div>
-            <div className="hidden text-end sm:block">
+            <div className={`hidden sm:block ${rtl ? "text-start" : "text-end"}`}>
               <p className="text-sm font-extrabold text-slate-900">{user.name}</p>
               <p className="text-xs text-slate-500">{pText.profile}</p>
             </div>
@@ -596,6 +1012,7 @@ export default function ProfilePage() {
               {activeSection === "devices" ? (
                 <button
                   className="inline-flex w-fit items-center gap-2 rounded-2xl border border-rose-100 bg-white px-4 py-2 text-sm font-bold text-rose-500 shadow-sm hover:bg-rose-50"
+                  onClick={deleteOtherDevices}
                   type="button"
                 >
                   <Icon name="logout" />
@@ -628,19 +1045,21 @@ export default function ProfilePage() {
                         <div>
                           <h3 className="text-base font-black text-slate-950">{device.name}</h3>
                           <span className="mt-1 inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
-                            {device.status}
+                            {device.current ? pText.currentDevice : pText.safe}
                           </span>
                         </div>
                       </div>
 
                       <div className="grid flex-1 gap-3 md:grid-cols-3 lg:max-w-2xl">
                         <InfoPill label={pText.ipAddress} value={device.ip} />
-                        <InfoPill label={pText.firstLogin} value={device.firstLogin} />
-                        <InfoPill label={pText.lastActivity} value={device.lastActivity} />
+                        <InfoPill label={pText.firstLogin} value={formatOrderDate(device.createdAt)} />
+                        <InfoPill label={pText.lastActivity} value={formatOrderDate(device.lastActivity)} />
                       </div>
 
                       <button
                         className="inline-flex items-center justify-center gap-2 rounded-2xl border border-rose-100 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-500 hover:bg-rose-100"
+                        disabled={device.current}
+                        onClick={() => deleteDevice(device.id)}
                         type="button"
                       >
                         {pText.deleteDevice}
@@ -704,18 +1123,75 @@ export default function ProfilePage() {
               </div>
             ) : null}
 
+            {activeSection === "cards" ? (
+              <div className="mt-6 grid gap-4">
+                {bankCards.length > 0 ? (
+                  bankCards.map((card) => (
+                    <article
+                      className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm transition hover:border-fuchsia-200 hover:shadow-md"
+                      key={card.id}
+                    >
+                      <div className="grid gap-4 sm:grid-cols-[64px_1fr_auto] sm:items-center">
+                        <div className="grid h-16 w-16 place-items-center rounded-2xl border border-fuchsia-200 bg-fuchsia-50 text-fuchsia-600">
+                          <Icon name="cards" />
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="text-base font-black text-slate-950">{card.brand}</h3>
+                          <p className="mt-1 text-sm font-bold text-slate-500">{card.holder}</p>
+                          <div className="mt-3 grid gap-2 text-xs font-bold text-slate-500 sm:grid-cols-3">
+                            <span>**** {card.last4}</span>
+                            <span>
+                              {profileDetails.uses}:{" "}
+                              {card.useCount.toLocaleString("fa-IR")}
+                            </span>
+                            <span>{formatOrderDate(card.lastUsedAt)}</span>
+                          </div>
+                        </div>
+                        <button
+                          className="rounded-2xl border border-rose-100 bg-rose-50 px-4 py-2 text-xs font-black text-rose-500 hover:bg-rose-100"
+                          onClick={() => deleteBankCard(card.id)}
+                          type="button"
+                        >
+                          {profileDetails.removeCard}
+                        </button>
+                      </div>
+                    </article>
+                  ))
+                ) : (
+                  <div className="rounded-[24px] border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
+                    <p className="text-sm font-black text-slate-900">
+                      {profileDetails.noCards}
+                    </p>
+                    <p className="mt-2 text-sm text-slate-500">
+                      {profileDetails.noCardsHint}
+                    </p>
+                    <Link
+                      className="mt-5 inline-flex rounded-2xl bg-slate-950 px-5 py-3 text-sm font-bold text-white hover:bg-cyan-700"
+                      href="/cart"
+                    >
+                      {profileDetails.goToCart}
+                    </Link>
+                  </div>
+                )}
+              </div>
+            ) : null}
+
             {activeSection === "wallet" ? (
               <div className="mt-6 grid gap-5 lg:grid-cols-[0.9fr_1.1fr]">
                 <div className="rounded-[28px] border border-cyan-300/20 bg-cyan-300/10 p-5">
-                  <p className="text-sm font-bold text-cyan-200">موجودی کیف پول</p>
+                  <p className="text-sm font-bold text-cyan-200">
+                    {profileDetails.walletBalance}
+                  </p>
                   <p className="mt-4 text-4xl font-black text-white">{formatToman(walletBalance)}</p>
                   <p className="mt-3 text-sm leading-6 text-slate-400">
-                    کیف پول خودت را شارژ کن و در مرحله پرداخت از موجودی استفاده کن.
+                    {profileDetails.walletHint}
                   </p>
                 </div>
 
                 <div className="rounded-[28px] border border-slate-200 bg-white p-5">
-                  <p className="text-sm font-black text-slate-950">شارژ کیف پول</p>
+                  <p className="text-sm font-black text-slate-950">
+                    {profileDetails.chargeWallet}
+                  </p>
                   <div className="mt-4 grid gap-3 sm:grid-cols-3">
                     {[100000, 500000, 1000000].map((amount) => (
                       <button
@@ -733,16 +1209,16 @@ export default function ProfilePage() {
                       className="min-h-12 flex-1 rounded-2xl border border-cyan-300/20 bg-slate-950/40 px-4 text-sm outline-none focus:border-cyan-300"
                       inputMode="numeric"
                       onChange={(event) => setWalletAmount(event.target.value)}
-                      placeholder="مبلغ به تومان"
+                      placeholder={profileDetails.amountPlaceholder}
                       value={walletAmount}
                     />
                     <button
                       className="min-h-12 rounded-2xl bg-cyan-500 px-6 text-sm font-black text-white hover:bg-cyan-400 disabled:cursor-not-allowed disabled:opacity-50"
-                      disabled={!Number(walletAmount.replace(/[^\d]/g, ""))}
+                      disabled={!Number(walletAmount.replace(/[^d]/g, ""))}
                       onClick={chargeWallet}
                       type="button"
                     >
-                      شارژ
+                      {profileDetails.charge}
                     </button>
                   </div>
                 </div>
@@ -752,18 +1228,20 @@ export default function ProfilePage() {
             {activeSection === "support" ? (
               <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_0.9fr]">
                 <div className="rounded-[28px] border border-slate-200 bg-white p-5">
-                  <p className="text-sm font-black text-slate-950">ثبت تیکت پشتیبانی</p>
+                  <p className="text-sm font-black text-slate-950">
+                    {profileDetails.createTicket}
+                  </p>
                   <div className="mt-4 grid gap-3">
                     <input
                       className="min-h-12 rounded-2xl border border-cyan-300/20 bg-slate-950/40 px-4 text-sm outline-none focus:border-cyan-300"
                       onChange={(event) => setTicketSubject(event.target.value)}
-                      placeholder="موضوع مشکل"
+                      placeholder={profileDetails.subject}
                       value={ticketSubject}
                     />
                     <textarea
                       className="min-h-32 resize-none rounded-2xl border border-cyan-300/20 bg-slate-950/40 px-4 py-3 text-sm outline-none focus:border-cyan-300"
                       onChange={(event) => setTicketMessage(event.target.value)}
-                      placeholder="مشکل خودت را کامل توضیح بده..."
+                      placeholder={profileDetails.describeIssue}
                       value={ticketMessage}
                     />
                     <button
@@ -772,13 +1250,15 @@ export default function ProfilePage() {
                       onClick={submitTicket}
                       type="button"
                     >
-                      ارسال تیکت
+                      {profileDetails.sendTicket}
                     </button>
                   </div>
                 </div>
 
                 <div className="rounded-[28px] border border-slate-200 bg-white p-5">
-                  <p className="text-sm font-black text-slate-950">تیکت‌های اخیر</p>
+                  <p className="text-sm font-black text-slate-950">
+                    {profileDetails.recentTickets}
+                  </p>
                   <div className="mt-4 grid gap-3">
                     {supportTickets.length > 0 ? (
                       supportTickets.map((ticket) => (
@@ -786,16 +1266,21 @@ export default function ProfilePage() {
                           <div className="flex items-center justify-between gap-3">
                             <p className="text-sm font-black text-slate-950">{ticket.subject}</p>
                             <span className="rounded-full bg-lime-300/10 px-3 py-1 text-xs font-black text-lime-200">
-                              باز
+                              {ticket.status === "answered"
+                                ? profileDetails.ticketAnswered
+                                : profileDetails.open}
                             </span>
                           </div>
                           <p className="mt-2 line-clamp-2 text-sm text-slate-400">{ticket.message}</p>
+                          {ticket.answer ? <p className="mt-3 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">{ticket.answer}</p> : null}
                           <p className="mt-3 text-xs font-bold text-cyan-200">{ticket.id}</p>
                         </article>
                       ))
                     ) : (
                       <div className="rounded-2xl border border-dashed border-cyan-300/20 bg-cyan-300/5 p-6 text-center">
-                        <p className="text-sm font-bold text-slate-400">هنوز تیکتی ثبت نشده است.</p>
+                        <p className="text-sm font-bold text-slate-400">
+                          {profileDetails.noTickets}
+                        </p>
                       </div>
                     )}
                   </div>
@@ -803,67 +1288,55 @@ export default function ProfilePage() {
               </div>
             ) : null}
 
-            {activeSection === "history" ? (
-              <div className="mt-6 grid gap-4">
-                {orderHistory.length > 0 ? (
-                  orderHistory.map((order) => (
-                    <article
-                      className="rounded-[26px] border border-cyan-300/20 bg-slate-950/70 p-5 shadow-[0_18px_50px_rgba(8,47,73,0.18)]"
-                      key={order.id}
-                    >
-                      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                        <div>
-                          <p className="text-xs font-black uppercase tracking-wide text-cyan-200">{order.id}</p>
-                          <h3 className="mt-2 text-lg font-black text-white">خرید اخیر</h3>
-                          <p className="mt-1 text-sm text-slate-400">{formatOrderDate(order.createdAt)}</p>
-                        </div>
+            {activeSection === "about" ? (
+              <div className="mt-6 grid gap-5">
+                <section className="rounded-[28px] border border-cyan-300/20 bg-slate-950/70 p-6 shadow-[0_18px_50px_rgba(8,47,73,0.18)]">
+                  <p className="text-sm font-black text-cyan-200">Findora</p>
+                  <h3 className="mt-3 text-3xl font-black text-white">{pText.about}</h3>
+                  <p className="mt-4 text-sm leading-8 text-slate-300">{profileDetails.aboutBodyA}</p>
+                  <p className="mt-3 text-sm leading-8 text-slate-300">{profileDetails.aboutBodyB}</p>
+                </section>
 
-                        <div className="rounded-2xl border border-emerald-300/20 bg-emerald-300/10 px-4 py-3 text-start">
-                          <p className="text-xs font-bold text-emerald-200">مبلغ پرداختی</p>
-                          <p className="mt-1 text-lg font-black text-white">{formatToman(order.total)}</p>
-                          <p className="mt-1 text-xs text-slate-400">{order.paymentMethod}</p>
-                        </div>
-                      </div>
-
-                      <div className="mt-5 grid gap-3">
-                        {order.items.map((item) => (
-                          <div
-                            className="grid gap-3 rounded-2xl border border-cyan-300/10 bg-cyan-300/5 p-3 sm:grid-cols-[54px_1fr_auto] sm:items-center"
-                            key={`${order.id}-${item.url}`}
-                          >
-                            <img
-                              alt={item.title}
-                              className="h-14 w-14 rounded-xl border border-cyan-300/10 object-cover"
-                              src={item.imageUrl}
-                            />
-                            <div className="min-w-0">
-                              <p className="line-clamp-2 text-sm font-black text-white">{item.title}</p>
-                              <p className="mt-1 text-xs font-bold text-slate-400">{item.source}</p>
-                            </div>
-                            <div className="text-sm font-black text-cyan-100">
-                              {item.quantity.toLocaleString("fa-IR")} × {formatCartPrice(item.currency, item.price)}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+                <div className="grid gap-4 md:grid-cols-3">
+                  {profileDetails.aboutCards.map(([title, body]) => (
+                    <article className="rounded-[24px] border border-cyan-300/15 bg-cyan-300/5 p-5" key={title}>
+                      <h4 className="text-base font-black text-white">{title}</h4>
+                      <p className="mt-3 text-sm leading-7 text-slate-400">{body}</p>
                     </article>
-                  ))
-                ) : (
-                  <div className="rounded-[24px] border border-dashed border-cyan-300/25 bg-cyan-300/5 p-8 text-center">
-                    <p className="text-sm font-black text-white">هنوز خریدی ثبت نشده است.</p>
-                    <p className="mt-2 text-sm text-slate-400">
-                      بعد از پرداخت، نام محصول‌های خریداری‌شده اینجا نمایش داده می‌شود.
-                    </p>
+                  ))}
+                </div>
+
+                <section className="rounded-[28px] border border-emerald-300/20 bg-emerald-300/10 p-6">
+                  <h4 className="text-lg font-black text-white">{profileDetails.contact}</h4>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <div className="rounded-2xl border border-cyan-300/15 bg-slate-950/50 p-4">
+                      <p className="text-xs font-bold text-slate-400">{profileDetails.phone}</p>
+                      <a className="mt-2 block text-xl font-black text-cyan-100" href="tel:+982100000000">
+                        021-00000000
+                      </a>
+                    </div>
+                    <div className="rounded-2xl border border-cyan-300/15 bg-slate-950/50 p-4">
+                      <p className="text-xs font-bold text-slate-400">{profileDetails.support}</p>
+                      <button
+                        className="mt-2 text-start text-xl font-black text-cyan-100"
+                        onClick={() => setActiveSection("support")}
+                        type="button"
+                      >
+                        {profileDetails.supportAction}
+                      </button>
+                    </div>
                   </div>
-                )}
+                </section>
               </div>
             ) : null}
 
             {activeSection !== "account" &&
             activeSection !== "devices" &&
+            activeSection !== "cards" &&
             activeSection !== "cart" &&
             activeSection !== "wallet" &&
             activeSection !== "history" &&
+            activeSection !== "about" &&
             activeSection !== "support" ? (
               <div className="mt-6 rounded-[24px] border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
                 <p className="text-sm font-bold text-slate-900">
@@ -879,11 +1352,11 @@ export default function ProfilePage() {
 
         <aside className="order-1 lg:order-2">
           <div className="sticky top-24 rounded-[28px] border border-slate-200 bg-white p-4 shadow-[0_20px_60px_rgba(15,23,42,0.07)]">
-            <div className="mb-3 flex items-center gap-3 rounded-3xl bg-slate-50 p-3">
+            <div className={`mb-3 flex items-center gap-3 rounded-3xl bg-slate-50 p-3 ${rtl ? "flex-row" : "flex-row"}`}>
               <div className="grid h-12 w-12 place-items-center rounded-full bg-cyan-100 text-sm font-black text-cyan-700">
                 {initials}
               </div>
-              <div className="min-w-0">
+              <div className={`min-w-0 ${rtl ? "text-right" : "text-left"}`}>
                 <p className="truncate text-sm font-black text-slate-950">{user.name}</p>
                 <p className="truncate text-xs text-slate-500">{user.phone ?? user.email}</p>
               </div>
@@ -892,9 +1365,11 @@ export default function ProfilePage() {
             <nav className="grid gap-2">
               {navItems.map((item) => (
                 <button
-                  className={`flex items-center gap-3 rounded-3xl px-3 py-3 text-start transition ${
+                  className={`profile-nav-item flex w-full items-center gap-3 rounded-3xl px-3 py-3 transition ${
+                    rtl ? "text-right" : "text-left"
+                  } ${
                     activeSection === item.key
-                      ? "bg-emerald-50 text-emerald-700 shadow-sm"
+                      ? "profile-nav-item-active bg-emerald-50 text-emerald-700 shadow-sm"
                       : "text-slate-700 hover:bg-slate-50"
                   }`}
                   key={item.key}
@@ -908,13 +1383,42 @@ export default function ProfilePage() {
                   >
                     <Icon name={item.key} />
                   </span>
-                  <span className="min-w-0 flex-1">
+                  <span className={`min-w-0 flex-1 ${rtl ? "text-right" : "text-left"}`}>
                     <span className="block truncate text-sm font-black">{item.title}</span>
                     <span className="block truncate text-xs opacity-70">{item.subtitle}</span>
                   </span>
-                  <span className="text-lg text-slate-400">{rtl ? "‹" : "›"}</span>
+                  <span className="shrink-0 text-lg text-slate-400">{rtl ? "<" : ">"}</span>
                 </button>
               ))}
+              {user.role === "admin" ? (
+                <Link
+                  className={`profile-nav-item flex w-full items-center gap-3 rounded-3xl border border-fuchsia-300/25 bg-fuchsia-300/10 px-3 py-3 text-fuchsia-950 transition hover:-translate-y-0.5 hover:border-fuchsia-300/50 hover:bg-fuchsia-300/15 ${
+                    rtl ? "text-right" : "text-left"
+                  }`}
+                  href="/admin"
+                >
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-fuchsia-500 text-white">
+                    <svg
+                      aria-hidden="true"
+                      className="h-5 w-5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth="2"
+                      viewBox="0 0 24 24"
+                    >
+                      <path d="M12 3l8 4v5c0 5-3.4 8.6-8 9-4.6-.4-8-4-8-9V7l8-4Z" />
+                      <path d="M9 12l2 2 4-4" />
+                    </svg>
+                  </span>
+                  <span className={`min-w-0 flex-1 ${rtl ? "text-right" : "text-left"}`}>
+                    <span className="block truncate text-sm font-black">{adminPanelLabel}</span>
+                    <span className="block truncate text-xs opacity-70">{adminPanelHint}</span>
+                  </span>
+                  <span className="shrink-0 text-lg text-slate-400">{rtl ? "<" : ">"}</span>
+                </Link>
+              ) : null}
             </nav>
           </div>
         </aside>

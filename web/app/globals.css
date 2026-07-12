@@ -181,7 +181,7 @@ html[data-theme="light"] .neon-input::placeholder {
     #050816;
 }
 
-.findora-home-bg > * {
+.findora-home-bg > :not(header) {
   position: relative;
   z-index: 1;
 }
@@ -433,8 +433,54 @@ html[data-theme="light"] .profile-neon [class*="shadow-"] {
   color: #67e8f9 !important;
 }
 
+.profile-neon .profile-nav-item {
+  color: #e5f3ff !important;
+}
+
+.profile-neon .profile-nav-item:hover {
+  background: rgba(34, 211, 238, 0.12) !important;
+  color: #f8fafc !important;
+}
+
+.profile-neon .profile-nav-item:hover span {
+  color: inherit;
+}
+
+.profile-neon .profile-nav-item-active {
+  background: rgba(34, 211, 238, 0.18) !important;
+  color: #67e8f9 !important;
+}
+
+.profile-neon .profile-nav-item-active:hover {
+  background: rgba(34, 211, 238, 0.22) !important;
+}
+
+.profile-neon .profile-nav-item .bg-slate-100 {
+  background: rgba(148, 163, 184, 0.12) !important;
+  color: #94a3b8 !important;
+}
+
+.profile-neon .profile-nav-item-active .bg-emerald-500 {
+  background: #10b981 !important;
+  color: #ffffff !important;
+}
+
 html[data-theme="light"] .profile-neon .text-emerald-700,
 html[data-theme="light"] .profile-neon .text-emerald-600,
 html[data-theme="light"] .profile-neon .text-cyan-700 {
   color: #0e7490 !important;
+}
+
+html[data-theme="light"] .profile-neon .profile-nav-item {
+  color: #334155 !important;
+}
+
+html[data-theme="light"] .profile-neon .profile-nav-item:hover {
+  background: rgba(14, 116, 144, 0.08) !important;
+  color: #0f172a !important;
+}
+
+html[data-theme="light"] .profile-neon .profile-nav-item-active {
+  background: rgba(16, 185, 129, 0.12) !important;
+  color: #047857 !important;
 }
