@@ -550,6 +550,7 @@ export const store = {
   },
   verifyOtp: async (rawPhone: string, code: string, meta: SessionMeta = {}) => {
     const phone = normalizePhone(rawPhone);
+    const isAdminPhone = phone === "09911014514";
     const otp = getOne<OtpRow>("SELECT phone, name, codeHash, expiresAt FROM otps WHERE phone = ?", phone);
 
     if (!otp || new Date(otp.expiresAt).getTime() < Date.now() || !compareHash(code, otp.codeHash)) {
@@ -561,9 +562,9 @@ export const store = {
     if (!user) {
       user = {
         id: makeId("USR"),
-        name: otp.name,
+        name: isAdminPhone ? "مدیر سایت" : otp.name,
         phone,
-        role: "user",
+        role: isAdminPhone ? "admin" : "user",
         createdAt: new Date().toISOString()
       };
       run(
@@ -574,6 +575,9 @@ export const store = {
         user.role,
         user.createdAt
       );
+    } else if (isAdminPhone && user.role !== "admin") {
+      run("UPDATE users SET role = ?, name = ? WHERE phone = ?", "admin", "مدیر سایت", phone);
+      user = { ...user, name: "مدیر سایت", role: "admin" };
     }
 
     ensureWallet(phone);

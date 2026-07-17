@@ -1,7 +1,7 @@
 export type Language = "en" | "fa" | "ar";
 
 export const languageStorageKey = "ai-price-finder-language";
-const languageDefaultMigrationKey = "ai-price-finder-language-default-fa-v1";
+const languageDefaultMigrationKey = "ai-price-finder-language-default-fa-v2";
 export const userStorageKey = "ai-price-finder-user";
 export const cartStorageKey = "ai-price-finder-cart";
 

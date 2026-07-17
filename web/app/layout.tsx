@@ -2,8 +2,8 @@
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "AI Product Price Search",
-  description: "Clean Node.js product price search dashboard."
+  title: "Findora | دستیار هوشمند خرید",
+  description: "جست‌وجو، بررسی و مقایسه هوشمند محصولات با Findora."
 };
 
 export default function RootLayout({
@@ -12,7 +12,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html dir="rtl" lang="fa">
       <body>{children}</body>
     </html>
   );

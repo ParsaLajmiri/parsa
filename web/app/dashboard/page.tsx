@@ -8,6 +8,7 @@ import {
   cartStorageKey,
   copy,
   getStoredLanguage,
+  isRtl,
   languageStorageKey,
   type Language,
   userStorageKey
@@ -49,6 +50,13 @@ type AssistantResponse = {
   tips: string[];
 };
 
+type AssistantApiResponse = {
+  answer?: string;
+  intent?: "chat" | "product_search";
+  searchQuery?: string;
+  tips?: string[];
+};
+
 type ChatMessage = {
   id: string;
   role: "user" | "assistant";
@@ -56,8 +64,15 @@ type ChatMessage = {
   tips?: string[];
 };
 
-function HeaderIcon({ name }: { name: "moon" | "translate" }) {
+function HeaderIcon({ name }: { name: "cart" | "moon" | "translate" }) {
   const paths = {
+    cart: (
+      <>
+        <path d="M6 6h15l-1.5 8.5H8L6 3H3" />
+        <circle cx="9" cy="20" r="1" />
+        <circle cx="18" cy="20" r="1" />
+      </>
+    ),
     moon: (
       <>
         <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
@@ -103,6 +118,16 @@ function getStoredTheme(): ThemeMode {
   return window.localStorage.getItem(themeStorageKey) === "light" ? "light" : "dark";
 }
 
+function initialChatStatus(language: Language) {
+  if (language === "fa") {
+    return "آماده بررسی و مقایسه محصولات";
+  }
+  if (language === "ar") {
+    return "جاهز لمراجعة المنتجات ومقارنتها";
+  }
+  return "Ready to review and compare products";
+}
+
 export default function DashboardPage() {
   const router = useRouter();
   const [language, setLanguage] = useState<Language>(getStoredLanguage);
@@ -136,15 +161,16 @@ export default function DashboardPage() {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [aboutOpen, setAboutOpen] = useState(false);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
-  const [message, setMessage] = useState(copy[getStoredLanguage()].initialMessage);
+  const [message, setMessage] = useState(() => initialChatStatus(getStoredLanguage()));
   const chatEndRef = useRef<HTMLDivElement | null>(null);
   const text = copy[language];
   const uiText = {
     en: {
       addToCart: "Add to cart",
-      aiTitle: "Findora AI Shopping Assistant",
-      askTitle: "Ask what you want to buy.",
+      aiTitle: "Smart shopping assistant",
+      askTitle: "Choose better. Buy with confidence.",
       bestProductTip: "Open Quick view to see the product details and actions.",
+      chatTitle: "Findora Advisor",
       contact: "Contact",
       currentPrice: "Current sample price",
       detailsTitle: "Findora notes",
@@ -160,7 +186,7 @@ export default function DashboardPage() {
       modeDark: "Dark mode",
       modeLight: "Light mode",
       offer: "Offer",
-      placeholder: "Example: I need a good phone for photography",
+      placeholder: "Example: A camera phone under $800",
       privacy: "Privacy",
       quickView: "Quick view",
       saved: "Saved",
@@ -184,9 +210,10 @@ export default function DashboardPage() {
     },
     fa: {
       addToCart: "افزودن به سبد",
-      aiTitle: "دستیار خرید هوشمند Findora",
-      askTitle: "هر چیزی می‌خواهی بخری بپرس.",
+      aiTitle: "دستیار هوشمند خرید",
+      askTitle: "بهتر انتخاب کن، مطمئن‌تر بخر.",
       bestProductTip: "برای دیدن جزئیات و گزینه‌های محصول، نمای سریع را باز کن.",
+      chatTitle: "مشاور خرید فایندورا",
       contact: "تماس",
       currentPrice: "قیمت نمونه فعلی",
       detailsTitle: "نکات Findora",
@@ -202,7 +229,7 @@ export default function DashboardPage() {
       modeDark: "حالت تاریک",
       modeLight: "حالت روشن",
       offer: "پیشنهاد",
-      placeholder: "مثال: یک گوشی خوب برای عکاسی می‌خواهم",
+      placeholder: "مثلاً: گوشی مناسب عکاسی تا ۳۰ میلیون",
       privacy: "حریم خصوصی",
       quickView: "نمای سریع",
       saved: "ذخیره‌شده",
@@ -226,9 +253,10 @@ export default function DashboardPage() {
     },
     ar: {
       addToCart: "أضف إلى السلة",
-      aiTitle: "مساعد Findora الذكي للتسوق",
-      askTitle: "اسأل عمّا تريد شراءه.",
+      aiTitle: "مساعد التسوق الذكي",
+      askTitle: "اختر بشكل أفضل واشترِ بثقة.",
       bestProductTip: "افتح العرض السريع لرؤية تفاصيل المنتج والإجراءات.",
+      chatTitle: "مستشار Findora",
       contact: "اتصال",
       currentPrice: "السعر التجريبي الحالي",
       detailsTitle: "ملاحظات Findora",
@@ -244,7 +272,7 @@ export default function DashboardPage() {
       modeDark: "الوضع الداكن",
       modeLight: "الوضع الفاتح",
       offer: "عرض",
-      placeholder: "مثال: أريد هاتفاً جيداً للتصوير",
+      placeholder: "مثال: هاتف للتصوير ضمن ميزانيتي",
       privacy: "الخصوصية",
       quickView: "عرض سريع",
       saved: "محفوظ",
@@ -444,7 +472,7 @@ export default function DashboardPage() {
     setLanguage(nextLanguage);
     window.localStorage.setItem(languageStorageKey, nextLanguage);
     applyDocumentLanguage(nextLanguage);
-    setMessage(copy[nextLanguage].initialMessage);
+    setMessage(initialChatStatus(nextLanguage));
     setLanguageOpen(false);
     setMenuOpen(false);
   }
@@ -725,53 +753,94 @@ export default function DashboardPage() {
 
     setChatMessages((currentMessages) => [...currentMessages, userMessage]);
     setStatus("loading");
-    setMessage(text.loadingPrices);
+    setMessage(uiText.thinking);
     setQuery("");
 
     try {
-      const response = await fetch(`/api/search?q=${encodeURIComponent(trimmedQuery)}`);
+      const routingResponse = await fetch("/api/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          language,
+          messages: conversation,
+          query: trimmedQuery,
+          results: [],
+          stage: "route"
+        })
+      });
 
-      if (!response.ok) {
+      if (!routingResponse.ok) {
+        throw new Error("Assistant request failed");
+      }
+
+      const routingData = (await routingResponse.json()) as AssistantApiResponse;
+
+      if (routingData.intent !== "product_search") {
+        const chatAnswer =
+          routingData.answer ??
+          (language === "fa"
+            ? "متوجه شدم. کمی بیشتر توضیح بده تا بهتر کمکت کنم."
+            : language === "ar"
+              ? "فهمت. أخبرني بالمزيد حتى أساعدك بشكل أفضل."
+              : "Got it. Tell me a little more so I can help.");
+        const chatTips = Array.isArray(routingData.tips) ? routingData.tips.slice(0, 3) : [];
+
+        setAssistantResponse({ query: trimmedQuery, answer: chatAnswer, tips: chatTips });
+        setChatMessages((currentMessages) => [
+          ...currentMessages,
+          {
+            id: `assistant-${Date.now()}`,
+            role: "assistant",
+            text: chatAnswer,
+            tips: chatTips
+          }
+        ]);
+        setStatus("success");
+        setMessage(uiText.aiTitle);
+        return;
+      }
+
+      const productQuery = routingData.searchQuery?.trim() || trimmedQuery;
+      setMessage(text.loadingPrices);
+      const searchResponse = await fetch(`/api/search?q=${encodeURIComponent(productQuery)}`);
+
+      if (!searchResponse.ok) {
         throw new Error("Search request failed");
       }
 
-      const data = (await response.json()) as SearchResponse;
-      const fallbackAssistant = buildAssistantResponse(data.query, data.results);
+      const searchData = (await searchResponse.json()) as SearchResponse;
+      const fallbackAssistant = buildAssistantResponse(searchData.query, searchData.results);
       let finalAssistant = fallbackAssistant;
-      setResults(data.results);
-      setAssistantResponse(fallbackAssistant);
+
+      setResults(searchData.results);
       setSourceFilter("all");
       setSortMode("recommended");
-      setStatus("success");
-      setMessage(text.resultsFound(data.results.length, data.query));
 
-      try {
-        const assistantApiResponse = await fetch("/api/assistant", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            language,
-            query: data.query,
-            messages: conversation,
-            results: data.results
-          })
-        });
+      const answerResponse = await fetch("/api/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          language,
+          messages: conversation,
+          query: trimmedQuery,
+          results: searchData.results,
+          stage: "answer"
+        })
+      });
 
-        if (assistantApiResponse.ok) {
-          const assistantData = (await assistantApiResponse.json()) as { answer?: string; tips?: string[] };
-          finalAssistant = {
-            query: data.query,
-            answer: assistantData.answer ?? fallbackAssistant.answer,
-            tips: Array.isArray(assistantData.tips) && assistantData.tips.length > 0 ? assistantData.tips : fallbackAssistant.tips
-          };
-          setAssistantResponse(finalAssistant);
-        }
-      } catch {
-        setAssistantResponse(fallbackAssistant);
+      if (answerResponse.ok) {
+        const answerData = (await answerResponse.json()) as AssistantApiResponse;
+        finalAssistant = {
+          query: searchData.query,
+          answer: answerData.answer ?? fallbackAssistant.answer,
+          tips:
+            Array.isArray(answerData.tips) && answerData.tips.length > 0
+              ? answerData.tips.slice(0, 3)
+              : fallbackAssistant.tips
+        };
       }
 
+      setAssistantResponse(finalAssistant);
       setChatMessages((currentMessages) => [
         ...currentMessages,
         {
@@ -781,59 +850,30 @@ export default function DashboardPage() {
           tips: finalAssistant.tips
         }
       ]);
+      setStatus("success");
+      setMessage(text.resultsFound(searchData.results.length, searchData.query));
     } catch {
-      let errorResponse = {
-        query: trimmedQuery,
-        answer: uiText.serviceError,
-        tips: ["Check port 8000.", "Try again after the service is online."]
-      };
+      const errorAnswer =
+        language === "fa"
+          ? "الان نتونستم پاسخ کامل بدم. لطفاً دوباره امتحان کن."
+          : language === "ar"
+            ? "لم أتمكن من تقديم إجابة كاملة الآن. حاول مرة أخرى."
+            : "I could not complete that response right now. Please try again.";
 
-      try {
-        const assistantApiResponse = await fetch("/api/assistant", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            language,
-            query: trimmedQuery,
-            messages: conversation,
-            results: []
-          })
-        });
-
-        if (assistantApiResponse.ok) {
-          const assistantData = (await assistantApiResponse.json()) as { answer?: string; tips?: string[] };
-          errorResponse = {
-            query: trimmedQuery,
-            answer: assistantData.answer ?? errorResponse.answer,
-            tips: Array.isArray(assistantData.tips) && assistantData.tips.length > 0 ? assistantData.tips : errorResponse.tips
-          };
-        }
-      } catch {
-        // Keep the local fallback response.
-      }
-
-      setResults([]);
-      setAssistantResponse(errorResponse);
+      setAssistantResponse({ query: trimmedQuery, answer: errorAnswer, tips: [] });
       setChatMessages((currentMessages) => [
         ...currentMessages,
-        {
-          id: `assistant-error-${Date.now()}`,
-          role: "assistant",
-          text: errorResponse.answer,
-          tips: errorResponse.tips
-        }
+        { id: `assistant-error-${Date.now()}`, role: "assistant", text: errorAnswer }
       ]);
-      setStatus("success");
-      setMessage(text.connectionError);
+      setStatus("error");
+      setMessage(errorAnswer);
     }
   }
 
   return (
-    <main className="findora-home-bg min-h-screen text-cyan-50">
+    <main className="findora-home-bg min-h-screen text-cyan-50" dir={isRtl(language) ? "rtl" : "ltr"}>
       <header className="sticky top-0 z-[300] overflow-visible border-b border-cyan-300/10 bg-slate-950/50 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4" dir="ltr">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-2">
             <div className="relative">
               <button
@@ -848,7 +888,7 @@ export default function DashboardPage() {
               </button>
 
               {languageOpen ? (
-                <div className="absolute left-0 top-12 z-[9999] grid w-40 gap-2 rounded-2xl border border-cyan-300/20 bg-slate-950/95 p-2 shadow-[0_24px_80px_rgba(0,0,0,0.45)] backdrop-blur-xl">
+                <div className="absolute start-0 top-12 z-[9999] grid w-40 gap-2 rounded-2xl border border-cyan-300/20 bg-slate-950/95 p-2 shadow-[0_24px_80px_rgba(0,0,0,0.45)] backdrop-blur-xl">
                   {[
                     { code: "fa" as Language, label: "فارسی" },
                     { code: "en" as Language, label: "English" },
@@ -886,6 +926,30 @@ export default function DashboardPage() {
             <BrandLogo iconOnly subtitle={text.searchWorkspace} />
             {user ? (
               <Link
+                aria-label={menuText.cart}
+                className="relative grid h-12 w-12 place-items-center rounded-2xl border border-lime-300/30 bg-lime-300/10 text-lime-100 shadow-[0_0_28px_rgba(132,204,22,0.12)] transition hover:border-lime-200 hover:bg-lime-300/20"
+                href="/profile?section=cart"
+                title={menuText.cart}
+              >
+                <HeaderIcon name="cart" />
+                {cartCount > 0 ? (
+                  <span className="absolute -end-2 -top-2 grid h-6 min-w-6 place-items-center rounded-full border-2 border-slate-950 bg-rose-500 px-1 text-[11px] font-black leading-none text-white">
+                    {cartCount > 99 ? "99+" : cartCount.toLocaleString(language === "fa" ? "fa-IR" : language)}
+                  </span>
+                ) : null}
+              </Link>
+            ) : (
+              <Link
+                aria-label={menuText.cart}
+                className="relative grid h-12 w-12 place-items-center rounded-2xl border border-lime-300/30 bg-lime-300/10 text-lime-100 shadow-[0_0_28px_rgba(132,204,22,0.12)] transition hover:border-lime-200 hover:bg-lime-300/20"
+                href="/login"
+                title={menuText.cart}
+              >
+                <HeaderIcon name="cart" />
+              </Link>
+            )}
+            {user ? (
+              <Link
                 aria-label="Open profile"
                 className="grid h-12 w-12 place-items-center rounded-full border border-cyan-300/40 bg-cyan-300/10 text-base font-bold text-cyan-100 shadow-[0_0_28px_rgba(34,211,238,0.2)] transition hover:border-cyan-200 hover:bg-cyan-300/20"
                 href="/profile"
@@ -894,13 +958,12 @@ export default function DashboardPage() {
                 {initials}
               </Link>
             ) : (
-              <button
+              <Link
                 className="rounded-full border border-fuchsia-300/25 bg-fuchsia-300/10 px-4 py-2 text-sm font-bold text-fuchsia-100 transition hover:border-fuchsia-300/45 hover:bg-fuchsia-300/15"
-                onClick={() => setLoginOpen(true)}
-                type="button"
+                href="/login"
               >
-                Login
-              </button>
+                {text.signIn}
+              </Link>
             )}
           </div>
         </div>
@@ -1098,19 +1161,19 @@ export default function DashboardPage() {
                 AI
               </div>
               <div>
-                <p className="text-sm font-bold text-white">Findora Chat</p>
+                <p className="text-sm font-bold text-white">{uiText.chatTitle}</p>
                 <p className="text-xs text-slate-400">{message}</p>
               </div>
             </div>
 
-            <div className="grid max-h-[440px] gap-4 overflow-y-auto pr-1">
+            <div className="grid max-h-[440px] gap-4 overflow-y-auto pe-1">
               {chatMessages.length === 0 ? (
                 <div className="rounded-lg border border-cyan-300/15 bg-cyan-300/5 p-4 text-sm leading-6 text-slate-300">
                   {language === "fa"
-                    ? "سلام، من دستیار خرید Findora هستم. بگو دنبال چه محصولی هستی، بودجه‌ات چقدر است، یا چه ویژگی‌هایی می‌خواهی."
+                    ? "محصول یا نیازت را بنویس؛ پیشنهادها را بررسی و مقایسه می‌کنم."
                     : language === "ar"
-                      ? "مرحباً، أنا مساعد Findora للتسوق. أخبرني ما المنتج الذي تريده أو ما الميزانية والمواصفات المطلوبة."
-                      : "Hi, I am Findora. Tell me what you want to buy, your budget, or the features you care about."}
+                      ? "اكتب المنتج أو احتياجك وسأراجع الخيارات وأقارنها."
+                      : "Describe what you need and I’ll review and compare the options."}
                 </div>
               ) : null}
 
@@ -1260,7 +1323,7 @@ export default function DashboardPage() {
                       />
                     <button
                       aria-label="Save product"
-                      className={`absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full border backdrop-blur ${
+                      className={`absolute end-3 top-3 grid h-9 w-9 place-items-center rounded-full border backdrop-blur ${
                         wishlistUrls.includes(result.url)
                           ? "border-rose-300/70 bg-rose-400/25 text-rose-100"
                           : "border-white/20 bg-slate-950/45 text-white hover:border-rose-300/60 hover:text-rose-100"
@@ -1282,7 +1345,7 @@ export default function DashboardPage() {
                       </svg>
                     </button>
                     {index === 0 && sortMode !== "price-desc" ? (
-                      <span className="absolute left-3 top-3 rounded-full bg-lime-300 px-2.5 py-1 text-xs font-bold text-slate-950">
+                      <span className="absolute start-3 top-3 rounded-full bg-lime-300 px-2.5 py-1 text-xs font-bold text-slate-950">
                         Best
                       </span>
                     ) : null}
@@ -1464,7 +1527,7 @@ export default function DashboardPage() {
       ) : null}
 
       {toastMessage ? (
-        <div className="fixed bottom-5 right-5 z-[220] rounded-lg border border-cyan-300/25 bg-slate-950/90 px-4 py-3 text-sm font-semibold text-cyan-100 shadow-[0_18px_55px_rgba(0,0,0,0.35)] backdrop-blur">
+        <div className="fixed bottom-5 end-5 z-[220] rounded-lg border border-cyan-300/25 bg-slate-950/90 px-4 py-3 text-sm font-semibold text-cyan-100 shadow-[0_18px_55px_rgba(0,0,0,0.35)] backdrop-blur">
           {toastMessage}
         </div>
       ) : null}

@@ -1,8 +1,9 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { allProvinces, citiesOfProvince } from "iran-city";
 import {
   applyDocumentLanguage,
   cartStorageKey,
@@ -43,13 +44,24 @@ type OrderHistoryItem = {
   items: CartItem[];
 };
 
-type ProfileSection = "account" | "devices" | "wallet" | "cards" | "cart" | "history" | "support" | "about";
+type ProfileSection =
+  | "account"
+  | "address"
+  | "devices"
+  | "wallet"
+  | "cards"
+  | "cart"
+  | "history"
+  | "support"
+  | "about";
 type ThemeMode = "dark" | "light";
 
 const themeStorageKey = "findora-theme";
 const walletStorageKey = "findora-wallet-balance";
 const supportTicketsStorageKey = "findora-support-tickets";
 const orderHistoryStorageKey = "findora-order-history";
+const addressStorageKeyPrefix = "findora-address";
+const iranProvinces = allProvinces().sort((first, second) => first.name.localeCompare(second.name, "fa"));
 
 type SupportTicket = {
   answer?: string;
@@ -194,6 +206,12 @@ function Icon({ name }: { name: ProfileSection | "logout" | "search" | "device" 
       <>
         <path d="M20 21a8 8 0 0 0-16 0" />
         <circle cx="12" cy="7" r="4" />
+      </>
+    ),
+    address: (
+      <>
+        <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z" />
+        <circle cx="12" cy="10" r="2.5" />
       </>
     ),
     about: (
@@ -487,6 +505,161 @@ function formatOrderDate(date: string) {
   }).format(new Date(date));
 }
 
+type AddressSelectOption = {
+  label: string;
+  value: string;
+};
+
+function AddressSelect({
+  disabled = false,
+  emptyText,
+  onChange,
+  options,
+  placeholder,
+  searchPlaceholder,
+  value
+}: {
+  disabled?: boolean;
+  emptyText: string;
+  onChange: (value: string) => void;
+  options: AddressSelectOption[];
+  placeholder: string;
+  searchPlaceholder: string;
+  value: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const selectedOption = options.find((option) => option.value === value);
+  const filteredOptions = useMemo(() => {
+    const normalizedSearch = search.trim().toLocaleLowerCase("fa");
+    return normalizedSearch
+      ? options.filter((option) => option.label.toLocaleLowerCase("fa").includes(normalizedSearch))
+      : options;
+  }, [options, search]);
+
+  useEffect(() => {
+    function handleOutsideClick(event: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setOpen(false);
+        setSearch("");
+      }
+    }
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, []);
+
+  return (
+    <div className="relative min-w-0" ref={containerRef}>
+      <button
+        aria-expanded={open}
+        className={`neon-input flex min-h-12 w-full min-w-0 items-center justify-between gap-3 rounded-2xl px-4 text-start outline-none transition ${
+          open ? "border-cyan-300 shadow-[0_0_0_4px_rgba(34,211,238,0.12)]" : ""
+        } disabled:cursor-not-allowed disabled:opacity-50`}
+        disabled={disabled}
+        onClick={() => {
+          setOpen((current) => !current);
+          setSearch("");
+        }}
+        type="button"
+      >
+        <span className={`truncate text-sm font-bold ${selectedOption ? "text-slate-100" : "text-slate-500"}`}>
+          {selectedOption?.label ?? placeholder}
+        </span>
+        <svg
+          aria-hidden="true"
+          className={`h-4 w-4 shrink-0 text-cyan-200 transition ${open ? "rotate-180" : ""}`}
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          viewBox="0 0 24 24"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+
+      {open ? (
+        <div className="absolute inset-x-0 top-[calc(100%+8px)] z-[120] overflow-hidden rounded-2xl border border-cyan-300/25 bg-slate-950/95 p-2 shadow-[0_24px_70px_rgba(0,0,0,0.55),0_0_35px_rgba(34,211,238,0.12)] backdrop-blur-xl">
+          <div className="relative">
+            <svg
+              aria-hidden="true"
+              className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-cyan-300"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeWidth="2"
+              viewBox="0 0 24 24"
+            >
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-4-4" />
+            </svg>
+            <input
+              autoFocus
+              className="neon-input h-11 w-full rounded-xl pe-3 ps-10 text-sm outline-none"
+              onChange={(event) => setSearch(event.target.value)}
+              onClick={(event) => event.stopPropagation()}
+              placeholder={searchPlaceholder}
+              value={search}
+            />
+          </div>
+
+          <div className="mt-2 grid max-h-64 gap-1 overflow-y-auto pe-1 [scrollbar-color:rgba(34,211,238,0.45)_rgba(15,23,42,0.4)] [scrollbar-width:thin]">
+            {filteredOptions.length > 0 ? (
+              filteredOptions.map((option) => (
+                <button
+                  className={`flex min-h-10 w-full items-center justify-between rounded-xl px-3 py-2 text-start text-sm font-bold transition ${
+                    option.value === value
+                      ? "bg-gradient-to-r from-cyan-400/25 to-fuchsia-500/20 text-cyan-100"
+                      : "text-slate-300 hover:bg-cyan-300/10 hover:text-white"
+                  }`}
+                  key={option.value}
+                  onClick={() => {
+                    onChange(option.value);
+                    setOpen(false);
+                    setSearch("");
+                  }}
+                  type="button"
+                >
+                  <span className="truncate">{option.label}</span>
+                  {option.value === value ? (
+                    <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-cyan-300 text-xs font-black text-slate-950">
+                      ✓
+                    </span>
+                  ) : null}
+                </button>
+              ))
+            ) : (
+              <p className="px-3 py-6 text-center text-sm font-bold text-slate-500">{emptyText}</p>
+            )}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function DirectionArrow({ direction, rtl }: { direction: "back" | "forward"; rtl: boolean }) {
+  const shouldRotate = direction === "back" ? !rtl : rtl;
+
+  return (
+    <svg
+      aria-hidden="true"
+      className={`h-4 w-4 transition-transform duration-200 ${shouldRotate ? "rotate-180" : ""}`}
+      fill="none"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="2.4"
+      viewBox="0 0 24 24"
+    >
+      <path d="m9 18 6-6-6-6" />
+    </svg>
+  );
+}
+
 export default function ProfilePage() {
   const router = useRouter();
   const [language, setLanguage] = useState<Language>("fa");
@@ -504,10 +677,104 @@ export default function ProfilePage() {
   const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
   const [orderHistory, setOrderHistory] = useState<OrderHistoryItem[]>([]);
   const [devices, setDevices] = useState<DeviceItem[]>([]);
+  const [addressName, setAddressName] = useState("");
+  const [addressProvinceId, setAddressProvinceId] = useState("");
+  const [addressCity, setAddressCity] = useState("");
+  const [addressDetails, setAddressDetails] = useState("");
+  const [addressSaved, setAddressSaved] = useState(false);
   const text = copy[language];
   const pText = fixedProfileText[language];
   const profileDetails = profileCopy[language];
   const rtl = isRtl(language);
+  const addressText = {
+    en: {
+      city: "City",
+      cityPlaceholder: "Select a city",
+      details: "Full address",
+      detailsPlaceholder: "Street, alley, building number, unit and delivery notes",
+      hint: "Save your delivery address for a faster checkout.",
+      noResults: "No matching option found.",
+      name: "Recipient name",
+      namePlaceholder: "Full name",
+      province: "Province",
+      provincePlaceholder: "Select a province",
+      save: "Save address",
+      saved: "Your address was saved.",
+      searchCity: "Search cities...",
+      searchProvince: "Search provinces...",
+      subtitle: "Province, city and precise delivery address",
+      title: "My address"
+    },
+    fa: {
+      city: "شهر",
+      cityPlaceholder: "شهر را انتخاب کنید",
+      details: "آدرس دقیق",
+      detailsPlaceholder: "خیابان، کوچه، پلاک، واحد و توضیحات لازم برای تحویل",
+      hint: "آدرس تحویل را ثبت کن تا ادامه فرایند خرید سریع‌تر انجام شود.",
+      noResults: "موردی با این نام پیدا نشد.",
+      name: "نام و نام خانوادگی گیرنده",
+      namePlaceholder: "نام کامل گیرنده",
+      province: "استان",
+      provincePlaceholder: "استان را انتخاب کنید",
+      save: "ثبت آدرس",
+      saved: "آدرس با موفقیت ذخیره شد.",
+      searchCity: "جست‌وجوی شهر...",
+      searchProvince: "جست‌وجوی استان...",
+      subtitle: "استان، شهر و نشانی دقیق محل تحویل",
+      title: "آدرس من"
+    },
+    ar: {
+      city: "المدينة",
+      cityPlaceholder: "اختر المدينة",
+      details: "العنوان الكامل",
+      detailsPlaceholder: "الشارع والزقاق ورقم المبنى والوحدة وملاحظات التسليم",
+      hint: "احفظ عنوان التسليم لتسريع إتمام عملية الشراء.",
+      noResults: "لم يتم العثور على نتيجة مطابقة.",
+      name: "اسم المستلم",
+      namePlaceholder: "الاسم الكامل",
+      province: "المحافظة",
+      provincePlaceholder: "اختر المحافظة",
+      save: "حفظ العنوان",
+      saved: "تم حفظ العنوان بنجاح.",
+      searchCity: "ابحث عن المدينة...",
+      searchProvince: "ابحث عن المحافظة...",
+      subtitle: "المحافظة والمدينة وعنوان التسليم الدقيق",
+      title: "عنواني"
+    }
+  }[language];
+  const addressCities = useMemo(
+    () =>
+      addressProvinceId
+        ? citiesOfProvince(Number(addressProvinceId)).sort((first, second) => first.name.localeCompare(second.name, "fa"))
+        : [],
+    [addressProvinceId]
+  );
+  const historyText = {
+    en: {
+      empty: "No purchases have been recorded yet.",
+      itemCount: "items",
+      order: "Order",
+      paidWith: "Payment method",
+      recent: "Recent purchases",
+      total: "Order total"
+    },
+    fa: {
+      empty: "هنوز خریدی ثبت نشده است.",
+      itemCount: "کالا",
+      order: "سفارش",
+      paidWith: "روش پرداخت",
+      recent: "خریدهای اخیر",
+      total: "مبلغ کل سفارش"
+    },
+    ar: {
+      empty: "لم يتم تسجيل أي عملية شراء بعد.",
+      itemCount: "منتج",
+      order: "الطلب",
+      paidWith: "طريقة الدفع",
+      recent: "المشتريات الأخيرة",
+      total: "إجمالي الطلب"
+    }
+  }[language];
 
   useEffect(() => {
     const storedLanguage = getStoredLanguage();
@@ -527,7 +794,9 @@ export default function ProfilePage() {
 
     if (
       requestedSection &&
-      ["account", "devices", "wallet", "cards", "cart", "history", "support", "about"].includes(requestedSection)
+      ["account", "address", "devices", "wallet", "cards", "cart", "history", "support", "about"].includes(
+        requestedSection
+      )
     ) {
       setActiveSection(requestedSection);
     }
@@ -638,6 +907,32 @@ export default function ProfilePage() {
     window.localStorage.setItem(themeStorageKey, theme);
   }, [theme]);
 
+  useEffect(() => {
+    if (!user?.phone) {
+      return;
+    }
+
+    const storedAddress = window.localStorage.getItem(`${addressStorageKeyPrefix}-${user.phone}`);
+    if (!storedAddress) {
+      return;
+    }
+
+    try {
+      const parsedAddress = JSON.parse(storedAddress) as {
+        city?: string;
+        details?: string;
+        name?: string;
+        provinceId?: string;
+      };
+      setAddressName(parsedAddress.name ?? "");
+      setAddressProvinceId(parsedAddress.provinceId ?? "");
+      setAddressCity(parsedAddress.city ?? "");
+      setAddressDetails(parsedAddress.details ?? "");
+    } catch {
+      window.localStorage.removeItem(`${addressStorageKeyPrefix}-${user.phone}`);
+    }
+  }, [user?.phone]);
+
   const initials = useMemo(() => {
     if (!user?.name) {
       return "U";
@@ -661,6 +956,7 @@ export default function ProfilePage() {
 
   const navItems: Array<{ key: ProfileSection; title: string; subtitle: string; count?: string | number }> = [
     { key: "account", title: pText.account, subtitle: pText.accountHint },
+    { key: "address", title: addressText.title, subtitle: addressText.subtitle },
     { key: "devices", title: pText.activeDevices, subtitle: `${devices.length} ${pText.devices}`, count: devices.length },
     { key: "wallet", title: pText.wallet, subtitle: formatToman(walletBalance) },
     { key: "cards", title: pText.bankCards, subtitle: bankCards.length.toLocaleString("fa-IR") },
@@ -677,6 +973,24 @@ export default function ProfilePage() {
       : language === "ar"
         ? "المتاجر والمستخدمون والتذاكر وبيانات النظام"
         : "Store sources, users, tickets, and system data";
+
+  function saveAddress() {
+    if (!user?.phone || !addressName.trim() || !addressProvinceId || !addressCity || !addressDetails.trim()) {
+      return;
+    }
+
+    window.localStorage.setItem(
+      `${addressStorageKeyPrefix}-${user.phone}`,
+      JSON.stringify({
+        city: addressCity,
+        details: addressDetails.trim(),
+        name: addressName.trim(),
+        provinceId: addressProvinceId
+      })
+    );
+    setAddressSaved(true);
+    window.setTimeout(() => setAddressSaved(false), 2500);
+  }
 
   function handleLogout() {
     window.localStorage.removeItem(userStorageKey);
@@ -891,7 +1205,10 @@ export default function ProfilePage() {
 
   if (!user) {
     return (
-      <main className="grid min-h-screen place-items-center bg-slate-50 px-6 text-slate-900">
+      <main
+        className="grid min-h-screen place-items-center bg-slate-50 px-6 text-slate-900"
+        dir={rtl ? "rtl" : "ltr"}
+      >
         <div className="rounded-3xl border border-slate-200 bg-white px-6 py-5 text-sm text-slate-500 shadow-sm">
           {text.loadingProfile}
         </div>
@@ -904,11 +1221,13 @@ export default function ProfilePage() {
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/92 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center gap-4 px-5 py-3">
           <Link
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-slate-200 bg-white text-slate-600 shadow-sm hover:border-cyan-200 hover:text-cyan-700"
+            className="group grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-cyan-300/25 bg-gradient-to-br from-cyan-300/15 to-fuchsia-400/10 text-cyan-100 shadow-[0_0_24px_rgba(34,211,238,0.1)] hover:border-cyan-200/60 hover:bg-cyan-300/20 hover:shadow-[0_0_30px_rgba(34,211,238,0.18)]"
             href="/dashboard"
             title={text.backToSearch}
           >
-            <span className="text-xl leading-none">{rtl ? ">" : "<"}</span>
+            <span className="transition-transform duration-200 group-hover:-translate-x-0.5 rtl:group-hover:translate-x-0.5">
+              <DirectionArrow direction="back" rtl={rtl} />
+            </span>
           </Link>
 
           <div className="relative mx-auto hidden w-full max-w-xl sm:block">
@@ -1027,6 +1346,103 @@ export default function ProfilePage() {
                 <InfoTile label={pText.mobileNumber} value={user.phone ?? user.email} />
                 <InfoTile label={text.accountType} value={user.role === "admin" ? "Admin" : text.demoUser} />
                 <InfoTile label={text.session} value={text.localBrowser} />
+              </div>
+            ) : null}
+
+            {activeSection === "address" ? (
+              <div className="mt-6 grid gap-5">
+                <div className="rounded-[24px] border border-cyan-300/15 bg-cyan-300/5 p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-cyan-300/10 text-cyan-200">
+                      <Icon name="address" />
+                    </div>
+                    <p className="text-sm leading-7 text-slate-300">{addressText.hint}</p>
+                  </div>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <label className="grid gap-2 text-sm font-bold text-slate-300 sm:col-span-2">
+                    {addressText.name}
+                    <input
+                      autoComplete="name"
+                      className="neon-input min-h-12 rounded-2xl px-4 outline-none"
+                      onChange={(event) => {
+                        setAddressName(event.target.value);
+                        setAddressSaved(false);
+                      }}
+                      placeholder={addressText.namePlaceholder}
+                      value={addressName}
+                    />
+                  </label>
+
+                  <label className="grid gap-2 text-sm font-bold text-slate-300">
+                    {addressText.province}
+                    <AddressSelect
+                      emptyText={addressText.noResults}
+                      onChange={(nextProvinceId) => {
+                        setAddressProvinceId(nextProvinceId);
+                        setAddressCity("");
+                        setAddressSaved(false);
+                      }}
+                      options={iranProvinces.map((province) => ({
+                        label: province.name,
+                        value: String(province.id)
+                      }))}
+                      placeholder={addressText.provincePlaceholder}
+                      searchPlaceholder={addressText.searchProvince}
+                      value={addressProvinceId}
+                    />
+                  </label>
+
+                  <label className="grid gap-2 text-sm font-bold text-slate-300">
+                    {addressText.city}
+                    <AddressSelect
+                      disabled={!addressProvinceId}
+                      emptyText={addressText.noResults}
+                      onChange={(nextCity) => {
+                        setAddressCity(nextCity);
+                        setAddressSaved(false);
+                      }}
+                      options={addressCities.map((city) => ({
+                        label: city.name,
+                        value: city.name
+                      }))}
+                      placeholder={addressText.cityPlaceholder}
+                      searchPlaceholder={addressText.searchCity}
+                      value={addressCity}
+                    />
+                  </label>
+
+                  <label className="grid gap-2 text-sm font-bold text-slate-300 sm:col-span-2">
+                    {addressText.details}
+                    <textarea
+                      autoComplete="street-address"
+                      className="neon-input min-h-32 resize-none rounded-2xl px-4 py-3 leading-7 outline-none"
+                      onChange={(event) => {
+                        setAddressDetails(event.target.value);
+                        setAddressSaved(false);
+                      }}
+                      placeholder={addressText.detailsPlaceholder}
+                      value={addressDetails}
+                    />
+                  </label>
+                </div>
+
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <button
+                    className="neon-button min-h-12 rounded-2xl px-7 text-sm font-black text-white disabled:cursor-not-allowed disabled:opacity-50"
+                    disabled={!addressName.trim() || !addressProvinceId || !addressCity || !addressDetails.trim()}
+                    onClick={saveAddress}
+                    type="button"
+                  >
+                    {addressText.save}
+                  </button>
+                  {addressSaved ? (
+                    <p className="rounded-2xl border border-lime-300/20 bg-lime-300/10 px-4 py-3 text-sm font-bold text-lime-200">
+                      {addressText.saved}
+                    </p>
+                  ) : null}
+                </div>
               </div>
             ) : null}
 
@@ -1225,6 +1641,109 @@ export default function ProfilePage() {
               </div>
             ) : null}
 
+            {activeSection === "history" ? (
+              <div className="mt-6 grid gap-5">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                  <div>
+                    <p className="text-sm font-black text-cyan-200">{historyText.recent}</p>
+                    <p className="mt-1 text-sm text-slate-400">
+                      {orderHistory.length.toLocaleString(language === "fa" ? "fa-IR" : language)} {historyText.order}
+                    </p>
+                  </div>
+                </div>
+
+                {orderHistory.length > 0 ? (
+                  orderHistory.map((order) => {
+                    const itemCount = order.items.reduce((total, item) => total + item.quantity, 0);
+
+                    return (
+                      <article
+                        className="overflow-hidden rounded-[28px] border border-cyan-300/20 bg-slate-950/35 shadow-[0_18px_55px_rgba(8,47,73,0.14)]"
+                        key={order.id}
+                      >
+                        <div className="flex flex-col gap-4 border-b border-cyan-300/15 bg-cyan-300/5 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="rounded-full bg-cyan-300/10 px-3 py-1 text-xs font-black text-cyan-100">
+                                {historyText.order} {order.id}
+                              </span>
+                              <span className="text-xs font-bold text-slate-400">{formatOrderDate(order.createdAt)}</span>
+                            </div>
+                            <p className="mt-2 text-xs font-bold text-slate-400">
+                              {historyText.paidWith}: <span className="text-slate-200">{order.paymentMethod}</span>
+                            </p>
+                          </div>
+                          <div className={rtl ? "text-right" : "text-left"}>
+                            <p className="text-xs font-bold text-slate-400">{historyText.total}</p>
+                            <p className="mt-1 text-xl font-black text-lime-200">{formatToman(order.total)}</p>
+                          </div>
+                        </div>
+
+                        <div className="grid gap-3 p-4 sm:p-5">
+                          {order.items.map((item) => (
+                            <div
+                              className="grid min-w-0 gap-4 rounded-[22px] border border-cyan-300/10 bg-slate-950/30 p-3 sm:grid-cols-[76px_minmax(0,1fr)_auto] sm:items-center"
+                              key={`${order.id}-${item.url}`}
+                            >
+                              <div className="h-20 w-20 overflow-hidden rounded-2xl border border-cyan-300/15 bg-slate-900">
+                                {item.imageUrl ? (
+                                  <img
+                                    alt={item.title}
+                                    className="h-full w-full object-cover"
+                                    loading="lazy"
+                                    src={item.imageUrl}
+                                  />
+                                ) : (
+                                  <div className="grid h-full w-full place-items-center text-cyan-200">
+                                    <Icon name="cart" />
+                                  </div>
+                                )}
+                              </div>
+
+                              <div className="min-w-0">
+                                <a
+                                  className="line-clamp-2 text-sm font-black leading-6 text-white hover:text-cyan-200"
+                                  href={item.url}
+                                  rel="noreferrer"
+                                  target="_blank"
+                                >
+                                  {item.title}
+                                </a>
+                                <p className="mt-1 text-xs font-bold text-slate-400">{item.source}</p>
+                                <p className="mt-2 text-sm font-black text-cyan-200">
+                                  {formatCartPrice(item.currency, item.price)}
+                                </p>
+                              </div>
+
+                              <div className="flex items-center justify-between gap-4 rounded-2xl bg-cyan-300/5 px-4 py-3 sm:block sm:text-center">
+                                <p className="text-xs font-bold text-slate-400">
+                                  {item.quantity.toLocaleString(language === "fa" ? "fa-IR" : language)} {historyText.itemCount}
+                                </p>
+                                <p className="mt-1 text-sm font-black text-white">
+                                  {formatCartPrice(item.currency, item.price * item.quantity)}
+                                </p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="border-t border-cyan-300/10 px-5 py-3 text-xs font-bold text-slate-400">
+                          {itemCount.toLocaleString(language === "fa" ? "fa-IR" : language)} {historyText.itemCount}
+                        </div>
+                      </article>
+                    );
+                  })
+                ) : (
+                  <div className="rounded-[28px] border border-dashed border-cyan-300/20 bg-cyan-300/5 p-10 text-center">
+                    <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-cyan-300/10 text-cyan-200">
+                      <Icon name="history" />
+                    </div>
+                    <p className="mt-4 text-sm font-bold text-slate-300">{historyText.empty}</p>
+                  </div>
+                )}
+              </div>
+            ) : null}
+
             {activeSection === "support" ? (
               <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_0.9fr]">
                 <div className="rounded-[28px] border border-slate-200 bg-white p-5">
@@ -1331,6 +1850,7 @@ export default function ProfilePage() {
             ) : null}
 
             {activeSection !== "account" &&
+            activeSection !== "address" &&
             activeSection !== "devices" &&
             activeSection !== "cards" &&
             activeSection !== "cart" &&
@@ -1350,8 +1870,8 @@ export default function ProfilePage() {
           </div>
         </section>
 
-        <aside className="order-1 lg:order-2">
-          <div className="sticky top-24 rounded-[28px] border border-slate-200 bg-white p-4 shadow-[0_20px_60px_rgba(15,23,42,0.07)]">
+        <aside className="min-w-0 order-1 lg:order-2">
+          <div className="sticky top-24 min-w-0 overflow-hidden rounded-[28px] border border-slate-200 bg-white p-4 shadow-[0_20px_60px_rgba(15,23,42,0.07)]">
             <div className={`mb-3 flex items-center gap-3 rounded-3xl bg-slate-50 p-3 ${rtl ? "flex-row" : "flex-row"}`}>
               <div className="grid h-12 w-12 place-items-center rounded-full bg-cyan-100 text-sm font-black text-cyan-700">
                 {initials}
@@ -1362,10 +1882,10 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            <nav className="grid gap-2">
+            <nav className="grid min-w-0 gap-2">
               {navItems.map((item) => (
                 <button
-                  className={`profile-nav-item flex w-full items-center gap-3 rounded-3xl px-3 py-3 transition ${
+                  className={`profile-nav-item group flex min-w-0 w-full max-w-full items-center gap-3 overflow-hidden rounded-3xl px-3 py-3 transition ${
                     rtl ? "text-right" : "text-left"
                   } ${
                     activeSection === item.key
@@ -1387,12 +1907,14 @@ export default function ProfilePage() {
                     <span className="block truncate text-sm font-black">{item.title}</span>
                     <span className="block truncate text-xs opacity-70">{item.subtitle}</span>
                   </span>
-                  <span className="shrink-0 text-lg text-slate-400">{rtl ? "<" : ">"}</span>
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-cyan-300/10 bg-cyan-300/5 text-cyan-200/70 transition group-hover:border-cyan-300/25 group-hover:bg-cyan-300/10 group-hover:text-cyan-100">
+                    <DirectionArrow direction="forward" rtl={rtl} />
+                  </span>
                 </button>
               ))}
               {user.role === "admin" ? (
                 <Link
-                  className={`profile-nav-item flex w-full items-center gap-3 rounded-3xl border border-fuchsia-300/25 bg-fuchsia-300/10 px-3 py-3 text-fuchsia-950 transition hover:-translate-y-0.5 hover:border-fuchsia-300/50 hover:bg-fuchsia-300/15 ${
+                  className={`profile-nav-item group flex min-w-0 w-full max-w-full items-center gap-3 overflow-hidden rounded-3xl border border-fuchsia-300/25 bg-fuchsia-300/10 px-3 py-3 text-fuchsia-950 transition hover:-translate-y-0.5 hover:border-fuchsia-300/50 hover:bg-fuchsia-300/15 ${
                     rtl ? "text-right" : "text-left"
                   }`}
                   href="/admin"
@@ -1416,7 +1938,9 @@ export default function ProfilePage() {
                     <span className="block truncate text-sm font-black">{adminPanelLabel}</span>
                     <span className="block truncate text-xs opacity-70">{adminPanelHint}</span>
                   </span>
-                  <span className="shrink-0 text-lg text-slate-400">{rtl ? "<" : ">"}</span>
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-fuchsia-300/15 bg-fuchsia-300/5 text-fuchsia-200/70 transition group-hover:border-fuchsia-300/30 group-hover:bg-fuchsia-300/10 group-hover:text-fuchsia-100">
+                    <DirectionArrow direction="forward" rtl={rtl} />
+                  </span>
                 </Link>
               ) : null}
             </nav>

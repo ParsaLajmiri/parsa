@@ -83,6 +83,19 @@ select {
   font: inherit;
 }
 
+input,
+textarea,
+select {
+  direction: inherit;
+  text-align: start;
+}
+
+html[dir="rtl"] [dir="ltr"] input,
+html[dir="rtl"] [dir="ltr"] textarea,
+html[dir="rtl"] [dir="ltr"] select {
+  direction: ltr;
+}
+
 button,
 a {
   transition:
